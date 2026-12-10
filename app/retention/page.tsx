@@ -7,8 +7,8 @@ import { summarize } from '@/lib/squads';
 import { TEAMS } from '@/lib/teams';
 import { SITE_NAME, abs } from '@/lib/site';
 
-// Re-generated at most every 30 s (and immediately after admin changes)
-export const revalidate = 30;
+// Re-generated at most once a minute (the board itself polls /api/squads for live data)
+export const revalidate = 60;
 
 const TITLE = 'IPL 2027 Retentions & Releases: Full Retained and Released Players List (All 10 Teams)';
 const DESCRIPTION =

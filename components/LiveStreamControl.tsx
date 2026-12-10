@@ -21,7 +21,7 @@ export default function LiveStreamControl({ onUnauthorized }: { onUnauthorized?:
     const save = async (next: string | null) => {
         setBusy(true);
         try {
-            const res = await fetch('/api/live-stream', {
+            const res = await fetch('/api/admin/live-stream', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url: next }),

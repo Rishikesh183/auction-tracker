@@ -8,7 +8,7 @@ export const size = OG_SIZE;
 export const contentType = 'image/png';
 
 export default async function Image() {
-    const snap = await trySquadSnapshot();
+    const snap = await trySquadSnapshot({ og: true });
     const s = summarize(snap?.players ?? []);
     const started = s.retained.length + s.released.length > 0;
     return ogImage({

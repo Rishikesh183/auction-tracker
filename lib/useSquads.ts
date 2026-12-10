@@ -100,9 +100,8 @@ export function useSquads(opts: Options | PlayerChange = {}) {
                 apply(p ?? [], t ?? []);
                 setTrades((tr ?? []).map(normalizeTrade));
             } else {
-                // no-store: skip the BROWSER cache (the API's stale-while-revalidate is meant for the CDN;
-                // in the browser it would hand back the previous poll's data). The CDN still caches it.
-                const r = await fetch('/api/squads', { cache: 'no-store' });
+                // The API sends max-age=0, must-revalidate to browsers (fresh every poll) and caches on the CDN.
+                const r = await fetch('/api/squads');
                 const d = await r.json();
                 if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
                 apply(d.players, d.teams, d.at, !useRealtime);

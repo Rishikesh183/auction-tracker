@@ -8,9 +8,9 @@ import { summarize } from '@/lib/squads';
 import { TEAMS, getTeam } from '@/lib/teams';
 import { abs } from '@/lib/site';
 
-export const revalidate = 30;
+export const revalidate = 60;
 // Unknown team codes 404 via notFound() below. (Not `dynamicParams = false`: in Next 15 that
-// makes every team page 404 after revalidateTag, i.e. after any admin change.)
+// made every team page 404 after revalidateTag.)
 
 export function generateStaticParams() {
     return TEAMS.map((t) => ({ team: t.code }));

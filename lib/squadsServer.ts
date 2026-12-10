@@ -5,9 +5,7 @@ import { normalizeTrade, type SquadPlayer, type Trade } from './squads';
 
 // SERVER ONLY. Cached snapshot of the season's squads for server-rendered pages
 // (SEO: search engines and AI crawlers get the full lists in the HTML).
-// Admin writes call revalidateTag(SQUADS_TAG) so pages refresh immediately.
-
-export const SQUADS_TAG = 'squads';
+// Refreshed on a timer (not on every admin write): live updates reach viewers via /api/squads.
 
 export interface SquadSnapshot {
     players: SquadPlayer[];
@@ -31,34 +29,36 @@ export async function fetchTrades(): Promise<Trade[]> {
     return (data ?? []).map(normalizeTrade);
 }
 
-export const getSquadSnapshot = unstable_cache(
-    async (): Promise<SquadSnapshot> => {
-        const [p, t, tr] = await Promise.all([
-            supabaseServer.from('squad_players').select('*').eq('season', SEASON).limit(1000),
-            supabaseServer.from('season_teams').select('team_code, purse').eq('season', SEASON),
-            fetchTrades(),
-        ]);
-        if (p.error) throw p.error;
-        if (t.error) throw t.error;
-        return {
-            trades: tr,
-            players: (p.data ?? []).map((r) => ({ ...r, price: Number(r.price) })),
-            teams: (t.data ?? []).map((r) => ({ team_code: r.team_code, purse: r.purse == null ? null : Number(r.purse) })),
-            at: new Date().toISOString(),
-        };
-    },
-    ['squad-snapshot'],
-    { revalidate: 30, tags: [SQUADS_TAG] }
-);
+async function loadSnapshot(): Promise<SquadSnapshot> {
+    const [p, t, tr] = await Promise.all([
+        supabaseServer.from('squad_players').select('*').eq('season', SEASON).limit(1000),
+        supabaseServer.from('season_teams').select('team_code, purse').eq('season', SEASON),
+        fetchTrades(),
+    ]);
+    if (p.error) throw p.error;
+    if (t.error) throw t.error;
+    return {
+        trades: tr,
+        players: (p.data ?? []).map((r) => ({ ...r, price: Number(r.price) })),
+        teams: (t.data ?? []).map((r) => ({ team_code: r.team_code, purse: r.purse == null ? null : Number(r.purse) })),
+        at: new Date().toISOString(),
+    };
+}
+
+/** Pages + llms.txt: at most one DB read per minute. */
+export const getSquadSnapshot = unstable_cache(loadSnapshot, ['squad-snapshot'], { revalidate: 60 });
+
+/** Share images: rendering a PNG is expensive and link previews are cached by apps anyway. */
+const getSquadSnapshotForOg = unstable_cache(loadSnapshot, ['squad-snapshot-og'], { revalidate: 600 });
 
 // Last good snapshot on this server instance, so a Supabase outage during a
 // page re-render doesn't replace the cached page with empty lists.
 let lastGood: SquadSnapshot | null = null;
 
 /** Snapshot or null (pages still render if the DB is unreachable). */
-export async function trySquadSnapshot(): Promise<SquadSnapshot | null> {
+export async function trySquadSnapshot({ og = false } = {}): Promise<SquadSnapshot | null> {
     try {
-        lastGood = await getSquadSnapshot();
+        lastGood = await (og ? getSquadSnapshotForOg() : getSquadSnapshot());
         return lastGood;
     } catch (e) {
         console.error('squad snapshot failed', e);

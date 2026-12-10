@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { withAdmin } from '@/lib/adminAuth';
+import { NextResponse } from 'next/server';
 import { supabaseAdmin, hasServiceKey } from '@/lib/supabaseAdmin';
 import { LIVE_STREAM_KEY, cleanStreamUrl } from '@/lib/liveStream';
 
+// GET only. The admin POST lives at /api/admin/live-stream, so this public route
+// can stay outside the Clerk middleware (middleware runs on every request, even CDN hits).
+
 export const dynamic = 'force-dynamic';
 
-// GET: public. The header polls this, so let the CDN absorb the traffic for a few seconds.
+// GET: public. Every viewer's header polls this, so the CDN absorbs the traffic.
 // Last value read, kept if Supabase errors so the button doesn't vanish mid-stream.
 let lastUrl: string | null = null;
 
@@ -21,29 +23,12 @@ export async function GET() {
     }
     return NextResponse.json(
         { url },
-        { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' } }
+        {
+            headers: {
+                // Browser: always ask again. CDN: share one answer for 30 s across all viewers.
+                'Cache-Control': 'public, max-age=0, must-revalidate',
+                'CDN-Cache-Control': 'max-age=30, stale-while-revalidate=60',
+            },
+        }
     );
 }
-
-// POST { url: string | null }: admin sets or clears the live stream link.
-export const POST = withAdmin(async (req: NextRequest) => {
-    const body = await req.json().catch(() => ({}));
-    const raw = body?.url;
-    const clearing = raw == null || String(raw).trim() === '';
-    const url = clearing ? null : cleanStreamUrl(raw);
-    if (!clearing && !url) {
-        return NextResponse.json({ error: 'Enter a valid http(s) link' }, { status: 400 });
-    }
-    if (!hasServiceKey) {
-        return NextResponse.json({ error: 'SUPABASE_SERVICE_ROLE_KEY is not set' }, { status: 500 });
-    }
-    const { error } = await supabaseAdmin
-        .from('site_settings')
-        .upsert({ key: LIVE_STREAM_KEY, value: url, updated_at: new Date().toISOString() });
-    if (error) {
-        const hint = error.code === '42P01' || /site_settings/.test(error.message) ? ' (run supabase/live-stream.sql)' : '';
-        return NextResponse.json({ error: error.message + hint }, { status: 500 });
-    }
-    lastUrl = url;
-    return NextResponse.json({ url });
-});
