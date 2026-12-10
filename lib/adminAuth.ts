@@ -68,6 +68,9 @@ const CREDENTIALS: { username: string; password: string }[] =
             { username: 'auctioneer', password: 'ipl2024' },
         ];
 
+/** Password mode with the built-in demo logins (ADMIN_USERNAME/ADMIN_PASSWORD unset). */
+export const usingDefaultCredentials = !clerkEnabled && !(process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD);
+
 export const SESSION_COOKIE = 'admin_session';
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 

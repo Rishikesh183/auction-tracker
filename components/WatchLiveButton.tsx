@@ -1,10 +1,13 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useLiveStream } from '@/lib/useLiveStream';
 
 /** Blinking "Watch live" pill. Renders nothing until an admin sets the stream link. */
 export default function WatchLiveButton() {
-    const { url } = useLiveStream();
+    // The auction page is live over Firebase (stream link included): fetch once, no polling.
+    const onAuction = usePathname()?.startsWith('/auction-2027') ?? false;
+    const { url } = useLiveStream({ poll: !onAuction });
     if (!url) return null;
 
     return (

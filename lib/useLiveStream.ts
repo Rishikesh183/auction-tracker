@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const POLL_MS = 30_000;
+// Every page's header polls this. 60 s keeps auction-day traffic to ~30k requests/h
+// at 500 tabs; the auction page itself gets the stream link from Firebase instead.
+const POLL_MS = 60_000;
 
 /** Current live stream link (null = not live). Polls so the button appears without a reload. */
 export function useLiveStream({ poll = true, fresh = false } = {}) {
