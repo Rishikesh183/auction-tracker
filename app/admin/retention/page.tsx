@@ -187,7 +187,7 @@ function RetentionControl({ ctx }: { ctx: AdminCtx }) {
                         </Link>
                     </Button>
                     <Button asChild variant="ghost" size="sm">
-                        <Link href="/admin">Auction admin</Link>
+                        <Link href="/admin/auction-2027">Auction 2027 console</Link>
                     </Button>
                     <Button onClick={logout} variant="ghost" size="sm">
                         Log out
