@@ -10,7 +10,7 @@ export const contentType = 'image/png';
 
 export default async function Image({ params }: { params: Promise<{ team: string }> }) {
     const team = getTeam((await params).team) ?? TEAMS[0];
-    const snap = await trySquadSnapshot();
+    const snap = await trySquadSnapshot({ og: true });
     const s = summarize((snap?.players ?? []).filter((p) => p.team_code === team.code));
     const purse = snap?.teams.find((t) => t.team_code === team.code)?.purse;
     return ogImage({

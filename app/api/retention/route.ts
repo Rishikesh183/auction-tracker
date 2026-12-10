@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
-import { SQUADS_TAG } from '@/lib/squadsServer';
 import { withAdmin } from '@/lib/adminAuth';
 import { supabaseAdmin, hasServiceKey } from '@/lib/supabaseAdmin';
 import { SEASON, TEAM_CODES } from '@/lib/teams';
@@ -332,7 +330,6 @@ export const POST = withAdmin(async (req: NextRequest) => {
                         purse: p === null ? null : price(p),
                     }));
                 }
-                if (!error) revalidateTag(SQUADS_TAG);
                 return error
                     ? NextResponse.json({ error: error.message }, { status: 400 })
                     : NextResponse.json({ success: true });
@@ -346,8 +343,9 @@ export const POST = withAdmin(async (req: NextRequest) => {
             const msg = error.code === '23505' ? 'That player is already in this team' : error.message;
             return NextResponse.json({ error: msg }, { status: 400 });
         }
-        // Server-rendered pages (SEO HTML, llms.txt, share images) refresh right away
-        revalidateTag(SQUADS_TAG);
+        // No revalidateTag here: viewers get live data from /api/squads; the server-rendered
+        // HTML (SEO, first paint) refreshes on its own every 60 s. Invalidating on every admin
+        // click re-rendered all pages + share images dozens of times a minute on busy nights.
         return NextResponse.json({ success: true, undo });
     } catch (e) {
         if (e instanceof BadRequest) {

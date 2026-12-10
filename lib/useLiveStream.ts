@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-const POLL_MS = 20_000;
+const POLL_MS = 30_000;
 
 /** Current live stream link (null = not live). Polls so the button appears without a reload. */
 export function useLiveStream({ poll = true, fresh = false } = {}) {
@@ -11,7 +11,8 @@ export function useLiveStream({ poll = true, fresh = false } = {}) {
 
     const reload = useCallback(async () => {
         try {
-            const r = await fetch(fresh ? `/api/live-stream?t=${Date.now()}` : '/api/live-stream', { cache: 'no-store' });
+            // fresh (admin): unique URL skips the CDN cache. Viewers share the CDN-cached answer.
+            const r = await fetch(fresh ? `/api/live-stream?t=${Date.now()}` : '/api/live-stream', fresh ? { cache: 'no-store' } : undefined);
             if (r.ok) setUrl((await r.json()).url ?? null);
         } catch {
             /* keep last value */
