@@ -6,7 +6,7 @@ import { tradeSummary } from '@/lib/retentionFaq';
 
 // /llms.txt — plain-text summary for AI assistants and answer engines
 // (ChatGPT, Claude, Perplexity...). Always reflects the live lists.
-export const revalidate = 60;
+export const revalidate = 86400;
 
 const cr = (n: number) => (n > 0 && n < 1 ? `₹${Math.round(n * 100)} lakh` : `₹${Number(n.toFixed(2))} crore`);
 
@@ -52,7 +52,7 @@ export async function GET() {
     return new Response(lines.join('\n'), {
         headers: {
             'Content-Type': 'text/plain; charset=utf-8',
-            'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+            'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
         },
     });
 }

@@ -78,8 +78,8 @@ export async function ogImage(opts: {
         {
             ...OG_SIZE,
             fonts: font ? [{ name: 'Barlow', data: font, weight: 700, style: 'normal' }] : undefined,
-            // Stats change during the day: let CDNs refresh every 10 minutes (default is cache forever)
-            headers: { 'Cache-Control': 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600' },
+            // Retention is over: CDNs refresh once a day (default is cache forever)
+            headers: { 'Cache-Control': 'public, max-age=0, s-maxage=86400, stale-while-revalidate=86400' },
         }
     );
 }

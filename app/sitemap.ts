@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { TEAMS } from '@/lib/teams';
 import { abs } from '@/lib/site';
 
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export default function sitemap(): MetadataRoute.Sitemap {
     const now = new Date();

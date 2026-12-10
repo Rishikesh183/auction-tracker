@@ -8,7 +8,7 @@ import { summarize } from '@/lib/squads';
 import { TEAMS, getTeam } from '@/lib/teams';
 import { abs } from '@/lib/site';
 
-export const revalidate = 60;
+export const revalidate = 86400; // frozen: once a day (see lib/squadsServer.ts)
 // Unknown team codes 404 via notFound() below. (Not `dynamicParams = false`: in Next 15 that
 // made every team page 404 after revalidateTag.)
 

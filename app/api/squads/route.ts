@@ -14,10 +14,10 @@ let inflight: Promise<unknown> | null = null;
 
 // Browser: never reuse a previous poll (so clients can fetch with the default cache mode,
 // which doesn't add a "Cache-Control: no-cache" request header).
-// CDN: one function run per ~5 s per region, shared by every viewer.
+// CDN: one function run per ~30 s per region, shared by every viewer (retention is over).
 const CACHE_HEADERS = {
     'Cache-Control': 'public, max-age=0, must-revalidate',
-    'CDN-Cache-Control': 'max-age=5, stale-while-revalidate=30',
+    'CDN-Cache-Control': 'max-age=30, stale-while-revalidate=60',
 };
 
 async function fetchSnapshot() {

@@ -5,7 +5,9 @@ import { normalizeTrade, type SquadPlayer, type Trade } from './squads';
 
 // SERVER ONLY. Cached snapshot of the season's squads for server-rendered pages
 // (SEO: search engines and AI crawlers get the full lists in the HTML).
-// Refreshed on a timer (not on every admin write): live updates reach viewers via /api/squads.
+// FROZEN: retention is over, so this refreshes once a day (each refresh = ISR writes on Vercel,
+// and the Hobby plan's ISR write quota is nearly used up). Live updates reach viewers via
+// /api/squads polling; a redeploy also refreshes everything.
 
 export interface SquadSnapshot {
     players: SquadPlayer[];
@@ -45,11 +47,13 @@ async function loadSnapshot(): Promise<SquadSnapshot> {
     };
 }
 
-/** Pages + llms.txt: at most one DB read per minute. */
-export const getSquadSnapshot = unstable_cache(loadSnapshot, ['squad-snapshot'], { revalidate: 60 });
+const FROZEN_S = 86_400; // 1 day
+
+/** Pages + llms.txt. */
+export const getSquadSnapshot = unstable_cache(loadSnapshot, ['squad-snapshot'], { revalidate: FROZEN_S });
 
 /** Share images: rendering a PNG is expensive and link previews are cached by apps anyway. */
-const getSquadSnapshotForOg = unstable_cache(loadSnapshot, ['squad-snapshot-og'], { revalidate: 600 });
+const getSquadSnapshotForOg = unstable_cache(loadSnapshot, ['squad-snapshot-og'], { revalidate: FROZEN_S });
 
 // Last good snapshot on this server instance, so a Supabase outage during a
 // page re-render doesn't replace the cached page with empty lists.
