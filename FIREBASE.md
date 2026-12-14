@@ -26,7 +26,7 @@ Vercel serves the pages, which are static, so no Vercel function runs per bid or
 | 5 | Google Cloud console → Billing → Budgets & alerts | Budget for this project, e.g. ₹300, alerts at 50 / 90 / 100 %. **Alerts only email you; nothing stops spending.** |
 | 6 | ⚙ Project settings → General → Your apps → Web (`</>`) | Register app (no hosting). Copy the config values (section 2). |
 | 7 | ⚙ Project settings → Service accounts → Generate new private key | Downloads a JSON. You need `client_email` and `private_key`. **Treat it like a password**: never commit it, delete the file after copying. |
-| 8 | Terminal | `npx -y firebase-tools@13 login`, then `npx -y firebase-tools@13 use --add` (pick the project), then `npm run deploy:rules`. Or paste `database.rules.json` into Realtime Database → Rules → Publish. |
+| 8 | Terminal | With the service account in `.env`: `npm run fb -- rules` (deploy rules) and `npm run fb -- anon` (enable Anonymous). No `firebase login` needed. Alternative: `firebase-tools login` + `npm run deploy:rules`. |
 | 9 | Vercel → Project → Settings → Environment Variables | Add all of section 2 for **Production** (and Preview if you test there). Redeploy: `NEXT_PUBLIC_*` values are baked in at build time. |
 | 10 | Google Cloud console → APIs & Services → Credentials → Browser key | Optional hardening: restrict the key to HTTP referrers `https://<your-domain>/*` and `http://localhost:3000/*`. Keep **Identity Toolkit API** and **Token Service API** allowed, or chat and admin sign-in break. |
 
@@ -113,7 +113,7 @@ Limits: Blaze allows 200k simultaneous connections and 1k writes/s per database:
 
 **T-5 days**
 - [ ] Setup steps 1–10 done; `/auction-2027` shows "Starts soon"; the console says "Firebase connected".
-- [ ] `lib/auctionPool.ts` filled with the official list (name, role, overseas, base in lakhs, set).
+- [x] Official list loaded (`lib/auction-pool-2027.json`, 282 players). If the BCCI publishes a revised list, rebuild it with `scripts/build-auction-pool.mjs`.
 - [ ] Player photos in `public/players/AUCTION/<name-slug>.webp` (transparent cut-outs look best on the cards; any photo works). Redeploy afterwards (the manifest is built at build time).
 - [ ] Load test: `npm run loadtest -- 100` in one terminal, ~50 bids from the console. Expect p95 under ~500 ms from India. Watch Usage.
 - [ ] Full rehearsal: seed teams, auction 5 players, sold + unsold + undo + revert, download cards (all 3 sizes), chat from a phone, mute, clear.
@@ -163,7 +163,17 @@ Limits: Blaze allows 200k simultaneous connections and 1k writes/s per database:
 - [ ] If the squads / team pages should show auction buys, sync results to Supabase (not built yet: insert `squad_players` with `acquired_via: 'auction'`, set `season_teams.purse`). Remember ISR write limits when you do.
 - [ ] Optional: clear chat, delete `rate/`, and remove the budget once billing has settled.
 
-## 12. Files
+## 12. Admin scripts (`npm run fb -- <cmd>`, uses the service account in `.env`, bypasses rules)
+
+| Command | Does |
+|---|---|
+| `rules` | deploy `database.rules.json` |
+| `anon` | enable Anonymous sign-in |
+| `seed` | write `live/teams` from Supabase (purse, retained players, overseas) and keep or create `live/meta` |
+| `status` | show meta / current / results / chat count, and compare every team with Supabase (`same` / `DIFF`) |
+| `reset` | clear `live/current`, `live/results`, `chat`, `rate` after tests (teams and meta stay) |
+
+## 13. Files
 
 | File | Role |
 |---|---|
@@ -176,7 +186,9 @@ Limits: Blaze allows 200k simultaneous connections and 1k writes/s per database:
 | `lib/auctionAdmin.ts` | every admin write, `pruneChat` |
 | `lib/useAuction.ts`, `lib/useChat.ts` | viewer hooks |
 | `lib/resultCard.ts`, `components/auction/ResultCardPanel.tsx` | sold/unsold share cards (canvas, 3 sizes) |
-| `lib/auctionPool.ts` | official auction list (fill in) |
+| `lib/auctionPool.ts`, `lib/auction-pool-2027.json` | official auction list: 282 players, 39 sets, in auction order (rebuild with `node scripts/build-auction-pool.mjs <auction-list-2027.json>`) |
+| `components/auction/PlayersList.tsx` | public "All players" tab (`/auction-2027#players`), list loaded only when opened |
 | `app/auction-2027/page.tsx`, `components/auction/*` | viewer page |
 | `app/admin/auction-2027/page.tsx` | auction console |
 | `scripts/load-test-rtdb.mjs` | `npm run loadtest -- 100` |
+| `scripts/firebase-ops.mjs` | `npm run fb -- rules\|anon\|seed\|status\|reset` |

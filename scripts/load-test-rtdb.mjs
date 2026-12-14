@@ -2,7 +2,7 @@
 // Fire bids from /admin/auction-2027 while this runs; it prints bid-to-viewer latency
 // (server write time -> received here) every 10 s.
 //
-//   node --env-file=.env.local scripts/load-test-rtdb.mjs 100
+//   npm run loadtest -- 100      (reads .env / .env.local)
 //
 // Watch Firebase console → Realtime Database → Usage (connections, downloads) meanwhile.
 // Each listener is a real connection and downloads real bytes: 100 listeners x a few
@@ -19,7 +19,7 @@ const config = {
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 if (!config.databaseURL) {
-    console.error('Set NEXT_PUBLIC_FIREBASE_* (run with --env-file=.env.local)');
+    console.error('Set NEXT_PUBLIC_FIREBASE_* (npm run loadtest reads .env / .env.local)');
     process.exit(1);
 }
 

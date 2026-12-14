@@ -12,7 +12,8 @@
     "gen:retention": "node scripts/gen-retention-sql.mjs",
     "test:rules": "npx -y firebase-tools@13 emulators:exec --only database --project demo-auction \"node tests/database.rules.test.mjs\"",
     "deploy:rules": "npx -y firebase-tools@13 deploy --only database",
-    "loadtest": "node --env-file=.env.local scripts/load-test-rtdb.mjs"
+    "loadtest": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/load-test-rtdb.mjs",
+    "fb": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/firebase-ops.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.1",

@@ -14,7 +14,6 @@ import ResultCardPanel from '@/components/auction/ResultCardPanel';
 import { CurrentPlayer, LiveDot, ResultsList } from '@/components/auction/parts';
 import { useAuction } from '@/lib/useAuction';
 import { useSquads } from '@/lib/useSquads';
-import type { SquadPlayer } from '@/lib/squads';
 import { firebaseConfigured } from '@/lib/firebase';
 import {
     BASE_PRICES,
@@ -46,7 +45,8 @@ import {
     setMeta,
     signInAdmin,
 } from '@/lib/auctionAdmin';
-import { AUCTION_POOL, type PoolPlayer } from '@/lib/auctionPool';
+import poolData from '@/lib/auction-pool-2027.json';
+import { CAPPED_LABEL, setLabel, type AuctionPool, type PoolPlayer } from '@/lib/auctionPool';
 import { OVERSEAS_LIMIT, SQUAD_LIMIT, TEAMS } from '@/lib/teams';
 import { cn } from '@/lib/utils';
 
@@ -161,7 +161,7 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                                 onClose={() => setCardPid(null)}
                             />
                         )}
-                        <NextPlayer state={state} players={squads.players} />
+                        <NextPlayer state={state} />
                         <ResultsList
                             results={results}
                             action={(pid, r) => (
@@ -363,7 +363,10 @@ function BidPanel({ state, onResult }: { state: ReturnType<typeof useAuction>['s
 
 // ---- Next player ---------------------------------------------------------------
 
-function NextPlayer({ state, players }: { state: ReturnType<typeof useAuction>['state']; players: SquadPlayer[] }) {
+const POOL = (poolData as AuctionPool).players;
+const POOL_BY_ID = new Map(POOL.map((p) => [playerId(p.name), p]));
+
+function NextPlayer({ state }: { state: ReturnType<typeof useAuction>['state'] }) {
     const [name, setName] = useState('');
     const [role, setRole] = useState<Role | ''>('');
     const [os, setOs] = useState(false);
@@ -371,33 +374,30 @@ function NextPlayer({ state, players }: { state: ReturnType<typeof useAuction>['
     const [set, setSet] = useState('');
     const [busy, setBusy] = useState(false);
 
-    // Suggestions: the official pool first, then released players from retention
-    const suggestions = useMemo(() => {
-        const map = new Map<string, PoolPlayer>();
-        for (const p of AUCTION_POOL) map.set(playerId(p.name), p);
-        for (const p of players) {
-            if (p.status !== 'released') continue;
-            const id = playerId(p.player_name);
-            if (!map.has(id)) map.set(id, { name: p.player_name, os: Boolean(p.country), base: 50 });
-        }
-        return map;
-    }, [players]);
-
-    // Next pool player nobody has auctioned yet
-    const upNext = AUCTION_POOL.find((p) => !state.results[playerId(p.name)] && state.current?.pid !== playerId(p.name));
+    // Next official-list player (auction order) not yet sold/unsold and not on screen
+    const upNext = POOL.find((p) => !state.results[playerId(p.name)] && state.current?.pid !== playerId(p.name));
+    const done = POOL.filter((p) => state.results[playerId(p.name)]).length;
 
     const fill = (p: PoolPlayer) => {
         setName(p.name);
-        setRole(p.role ?? '');
-        setOs(Boolean(p.os));
+        setRole(p.role);
+        setOs(p.os);
         setBase(p.base);
-        setSet(p.set ?? '');
+        setSet(setLabel(p));
     };
 
     const onName = (v: string) => {
         setName(v);
-        const hit = suggestions.get(playerId(v));
+        const hit = POOL_BY_ID.get(playerId(v));
         if (hit) fill(hit);
+    };
+
+    const bringNow = async (p: PoolPlayer) => {
+        const c = state.current;
+        if (c && c.status === 'bidding' && c.n > 0 && !confirm(`${c.name} still has a live bid (${formatLakhs(c.bid)}). Replace anyway?`)) return;
+        setBusy(true);
+        await run('Bring up', () => bringPlayer({ name: p.name, role: p.role, os: p.os, base: p.base, set: setLabel(p) }));
+        setBusy(false);
     };
 
     const pid = playerId(name);
@@ -424,18 +424,42 @@ function NextPlayer({ state, players }: { state: ReturnType<typeof useAuction>['
                 <CardTitle className="text-base">Next player</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-                {upNext && (
-                    <button onClick={() => fill(upNext)} className="text-sm text-primary underline-offset-2 hover:underline">
-                        Up next in pool: {upNext.name} ({formatLakhs(upNext.base)}){upNext.set ? ` · ${upNext.set}` : ''}
-                    </button>
+                <p className="text-xs text-muted-foreground">
+                    Official list: {done}/{POOL.length} done
+                </p>
+                {upNext ? (
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
+                        <div className="min-w-0 flex-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+                                Up next · #{upNext.sr} · {setLabel(upNext)}
+                            </p>
+                            <p className="truncate font-semibold">
+                                {upNext.name}{' '}
+                                <span className="text-sm font-normal text-muted-foreground">
+                                    {upNext.country} · {ROLES.find((r) => r.code === upNext.role)?.label} · {CAPPED_LABEL[upNext.capped]} · base{' '}
+                                    {formatLakhs(upNext.base)}
+                                </span>
+                            </p>
+                        </div>
+                        <Button size="sm" variant="secondary" onClick={() => fill(upNext)}>
+                            Edit first
+                        </Button>
+                        <Button size="sm" disabled={busy} onClick={() => bringNow(upNext)}>
+                            Bring up now
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="text-sm text-muted-foreground">Every player on the official list is done. Type a name to bring one back (accelerated round).</p>
                 )}
                 <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
                     <div>
                         <label className={fieldLabel}>Name</label>
                         <Input list="auction-pool" value={name} onChange={(e) => onName(e.target.value)} placeholder="Type or pick a player" />
                         <datalist id="auction-pool">
-                            {[...suggestions.values()].map((p) => (
-                                <option key={p.name} value={p.name} />
+                            {POOL.map((p) => (
+                                <option key={p.sr} value={p.name}>
+                                    {`#${p.sr} ${p.set} · ${formatLakhs(p.base)}`}
+                                </option>
                             ))}
                         </datalist>
                         {already && <p className="mt-1 text-xs text-warning">Already {already.status}</p>}

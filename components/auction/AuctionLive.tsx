@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ExternalLink, MessageCircle } from 'lucide-react';
+import { ExternalLink, MessageCircle, Radio, Users } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { AUCTION_2027_AT } from '@/lib/teams';
 import { countdown, useNow } from '@/components/retention';
@@ -10,6 +11,10 @@ import { firebaseConfigured } from '@/lib/firebase';
 import { useAuction } from '@/lib/useAuction';
 import ChatPanel from './ChatPanel';
 import { CurrentPlayer, LiveDot, ResultsList, TeamPurses } from './parts';
+import { cn } from '@/lib/utils';
+
+// Players tab code + its 50 KB list load only when a viewer opens the tab
+const PlayersList = dynamic(() => import('./PlayersList'), { ssr: false });
 
 function Countdown() {
     const now = useNow(1000);
@@ -69,7 +74,23 @@ function subscribeWide(cb: () => void) {
     return () => mq.removeEventListener('change', cb);
 }
 
+// Tab lives in the URL hash (#players) so the link can be shared
+const subscribeHash = (cb: () => void) => {
+    window.addEventListener('hashchange', cb);
+    return () => window.removeEventListener('hashchange', cb);
+};
+const readHash = () => window.location.hash;
+
 function Board() {
+    const hash = useSyncExternalStore(subscribeHash, readHash, () => '');
+    const tab: 'live' | 'players' = hash === '#players' ? 'players' : 'live';
+    const showTab = (t: 'live' | 'players') => {
+        // pushState: Back returns to the live board
+        if (t === 'players') history.pushState(null, '', '#players');
+        else history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+    };
+
     const { state, loaded, connected, error, trail } = useAuction();
     // Chat open by default on wide screens only (on phones it would cover the board)
     const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
@@ -130,9 +151,37 @@ function Board() {
 
             <div className={chatOpen ? 'mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]' : 'mt-6'}>
                 <div className="min-w-0 space-y-4">
-                    {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
-                    <TeamPurses teams={teams} active={current?.status === 'bidding' ? current.team : null} />
-                    <ResultsList results={results} />
+                    <div role="tablist" className="flex gap-1 rounded-lg border border-border bg-card p-1">
+                        {(
+                            [
+                                ['live', 'Live', Radio],
+                                ['players', 'All players', Users],
+                            ] as const
+                        ).map(([t, label, Icon]) => (
+                            <button
+                                key={t}
+                                role="tab"
+                                aria-selected={tab === t}
+                                onClick={() => showTab(t)}
+                                className={cn(
+                                    'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors',
+                                    tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                                )}
+                            >
+                                <Icon className="h-4 w-4" />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {tab === 'players' ? (
+                        <PlayersList results={results} current={current} />
+                    ) : (
+                        <>
+                            {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
+                            <TeamPurses teams={teams} active={current?.status === 'bidding' ? current.team : null} />
+                            <ResultsList results={results} />
+                        </>
+                    )}
                 </div>
                 {chatOpen && (
                     <ChatPanel

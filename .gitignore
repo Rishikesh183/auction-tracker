@@ -48,3 +48,5 @@ firebase-debug.log
 database-debug.log
 ui-debug.log
 .firebase/
+# service account keys: never commit
+*-firebase-adminsdk-*.json
