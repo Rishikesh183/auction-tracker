@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast, Toaster } from 'sonner';
-import { Ban, Gavel, ImageDown, RotateCcw, Trash2, Undo2, WifiOff } from 'lucide-react';
+import { Ban, Gavel, ImageDown, Pencil, RotateCcw, Trash2, Undo2, WifiOff } from 'lucide-react';
 import AdminGate, { type AdminCtx } from '@/components/AdminGate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,30 +11,29 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TeamChip } from '@/components/retention';
 import ChatPanel from '@/components/auction/ChatPanel';
 import ResultCardPanel from '@/components/auction/ResultCardPanel';
+import PlayerPicker from '@/components/auction/PlayerPicker';
 import { CurrentPlayer, LiveDot, ResultsList } from '@/components/auction/parts';
 import { useAuction } from '@/lib/useAuction';
 import { useSquads } from '@/lib/useSquads';
 import { firebaseConfigured } from '@/lib/firebase';
 import {
-    BASE_PRICES,
     CHAT_PRUNE_MS,
-    ROLES,
     crToLakhs,
     formatLakhs,
     nextBid,
     playerId,
+    type LiveCurrent,
     type LiveMeta,
     type LiveResult,
     type LiveTeam,
-    type Role,
     type ShowState,
 } from '@/lib/auction';
 import {
     banUser,
-    bringPlayer,
     clearChat,
     clearCurrent,
     deleteChat,
+    editSale,
     markSold,
     markUnsold,
     pruneChat,
@@ -46,7 +45,7 @@ import {
     signInAdmin,
 } from '@/lib/auctionAdmin';
 import poolData from '@/lib/auction-pool-2027.json';
-import { CAPPED_LABEL, setLabel, type AuctionPool, type PoolPlayer } from '@/lib/auctionPool';
+import type { AuctionPool } from '@/lib/auctionPool';
 import { OVERSEAS_LIMIT, SQUAD_LIMIT, TEAMS } from '@/lib/teams';
 import { cn } from '@/lib/utils';
 
@@ -94,6 +93,8 @@ function Console({ ctx }: { ctx: AdminCtx }) {
     // Share card shown for this result (opens after Sold/Unsold, or from the results list)
     const [cardPid, setCardPid] = useState<string | null>(null);
     const cardResult = cardPid ? results[cardPid] : undefined;
+    const [editPid, setEditPid] = useState<string | null>(null);
+    const editResult = editPid ? results[editPid] : undefined;
 
     // Keep chat at the newest CHAT_WINDOW messages while this console is open
     useEffect(() => {
@@ -161,17 +162,23 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                                 onClose={() => setCardPid(null)}
                             />
                         )}
-                        <NextPlayer state={state} />
+                        <PlayerPicker state={state} />
                         <ResultsList
                             results={results}
                             action={(pid, r) => (
                                 <>
-                                    <Button size="icon" variant="ghost" title="Share card" onClick={() => setCardPid(pid)}>
+                                    <Button size="icon" variant="ghost" className="h-8 w-8" title="Share card" onClick={() => setCardPid(pid)}>
                                         <ImageDown />
                                     </Button>
+                                    {r.status === 'sold' && (
+                                        <Button size="icon" variant="ghost" className="h-8 w-8" title="Correct this sale (team / price)" onClick={() => setEditPid(pid)}>
+                                            <Pencil />
+                                        </Button>
+                                    )}
                                     <Button
                                         size="icon"
                                         variant="ghost"
+                                        className="h-8 w-8"
                                         title="Undo this result"
                                         onClick={() =>
                                             confirm(
@@ -185,6 +192,9 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                                 </>
                             )}
                         />
+                        {editPid && editResult?.status === 'sold' && (
+                            <EditSale key={editPid} pid={editPid} r={editResult} current={current} onClose={() => setEditPid(null)} />
+                        )}
                     </div>
                     <div className="space-y-6">
                         <ShowControls meta={meta} />
@@ -217,6 +227,8 @@ function Console({ ctx }: { ctx: AdminCtx }) {
 }
 
 const cardData = (r: LiveResult) => ({
+    lot: POOL_BY_ID.get(playerId(r.name))?.sr ?? null,
+    country: POOL_BY_ID.get(playerId(r.name))?.country ?? null,
     name: r.name,
     status: r.status,
     team: r.team,
@@ -229,18 +241,35 @@ const cardData = (r: LiveResult) => ({
 
 // ---- Bidding -----------------------------------------------------------------
 
+/** Quick raises on top of the current bid (lakhs). Keys Q W E R T Y I (U is Unsold). */
+const RAISES = [5, 10, 20, 25, 50, 100, 200];
+const RAISE_KEYS = 'QWERTYI';
+/** 1..9, 0 = TEAMS[0..9] */
+const TEAM_KEYS = '1234567890';
+
+type Raise = { kind: 'next' } | { kind: 'plus'; by: number } | { kind: 'exact'; amount: number };
+const short = (l: number) => formatLakhs(l).replace('₹', '').replace(' ', '');
+
 function BidPanel({ state, onResult }: { state: ReturnType<typeof useAuction>['state']; onResult: (pid: string) => void }) {
     const c = state.current!;
     const [busy, setBusy] = useState(false);
-    const [custom, setCustom] = useState('');
+    const [raise, setRaise] = useState<Raise>({ kind: 'next' });
+    const [exact, setExact] = useState('');
+    const [unit, setUnit] = useState<'L' | 'Cr'>('Cr');
     // Undo history for this player (local: one operator). Panel is keyed by player, so it resets per player.
     const [history, setHistory] = useState<{ bid: number; team: string | null; n: number }[]>([]);
 
     const bidding = c.status === 'bidding';
-    const next = nextBid(c);
-    // "1,5" and "1.5" both mean ₹1.5 Cr
-    const customL = custom.trim() ? crToLakhs(Number(custom.trim().replace(',', '.'))) : null;
-    const customBad = customL != null && (!Number.isFinite(customL) || customL <= (c.n > 0 ? c.bid : c.base - 1));
+    const amountFor = (r: Raise) => (r.kind === 'exact' ? r.amount : r.kind === 'plus' && c.n > 0 ? c.bid + r.by : nextBid(c));
+    const amount = amountFor(raise);
+    const tooLow = amount <= (c.n > 0 ? c.bid : c.base - 1);
+
+    // a bid (from anyone) puts the raise back to the normal increment
+    const [seen, setSeen] = useState(c.n);
+    if (seen !== c.n) {
+        setSeen(c.n);
+        setRaise({ kind: 'next' });
+    }
 
     const act = async (label: string, fn: () => Promise<unknown>) => {
         setBusy(true);
@@ -250,269 +279,250 @@ function BidPanel({ state, onResult }: { state: ReturnType<typeof useAuction>['s
     };
 
     const bid = (team: string) => {
-        const amount = customL ?? next;
+        if (!bidding || busy || tooLow || (c.team === team && c.n > 0)) return;
         setHistory((h) => [...h, { bid: c.bid, team: c.team ?? null, n: c.n }]);
-        act('Bid', () => setBid(amount, team, c.n + 1)).then(() => setCustom(''));
+        void act('Bid', () => setBid(amount, team, c.n + 1)).then(() => setExact(''));
     };
 
     const undo = () => {
         const prev = history[history.length - 1];
-        if (!prev) return;
+        if (!prev || busy) return;
         setHistory((h) => h.slice(0, -1));
-        act('Undo bid', () => setBid(prev.bid, prev.team, prev.n));
+        void act('Undo bid', () => setBid(prev.bid, prev.team, prev.n));
     };
 
-    // Keyboard: Ctrl/Cmd+Z = undo last bid
+    const sell = () => {
+        if (busy || !bidding || !c.team || c.n === 0) return;
+        const t = state.teams[c.team];
+        const problems = [
+            t && t.purse < c.bid && `${c.team} has only ${formatLakhs(t.purse)} left`,
+            t && t.n >= SQUAD_LIMIT && `${c.team} already has ${t.n} players`,
+            t && c.os && t.os >= OVERSEAS_LIMIT && `${c.team} already has ${t.os} overseas players`,
+        ].filter(Boolean);
+        if (problems.length && !confirm(`${problems.join('\n')}\n\nSell anyway?`)) return;
+        void act('Sold', () => markSold(c, state.results[c.pid])).then((ok) => ok && onResult(c.pid));
+    };
+
+    const unsold = () => {
+        if (busy || !bidding) return;
+        if (c.n > 0 && !confirm(`${c.n} bid(s) placed. Mark ${c.name} UNSOLD anyway?`)) return;
+        void act('Unsold', () => markUnsold(c)).then((ok) => ok && onResult(c.pid));
+    };
+
+    // Keyboard (not while typing): 1–0 team bids, Q–I raise, Esc normal raise, S sold, U unsold, Z / Ctrl+Z undo
+    const latest = useRef({ bid, undo, sell, unsold, n: c.n });
+    useEffect(() => {
+        latest.current = { bid, undo, sell, unsold, n: c.n };
+    });
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !(e.target instanceof HTMLInputElement)) {
+            const L = latest.current;
+            const k = e.key.toLowerCase();
+            const typing = (e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]');
+            if ((e.ctrlKey || e.metaKey) && k === 'z' && !typing) {
                 e.preventDefault();
-                undo();
+                return L.undo();
             }
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing || document.querySelector('[role="dialog"]')) return;
+            const ti = TEAM_KEYS.indexOf(k);
+            if (ti >= 0 && TEAMS[ti]) {
+                e.preventDefault();
+                return L.bid(TEAMS[ti].code);
+            }
+            const ri = RAISE_KEYS.toLowerCase().indexOf(k);
+            if (ri >= 0 && L.n > 0) return setRaise({ kind: 'plus', by: RAISES[ri] });
+            if (k === 'escape') return setRaise({ kind: 'next' });
+            if (k === 's') return L.sell();
+            if (k === 'u') return L.unsold();
+            if (k === 'z') return L.undo();
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    });
+    }, []);
+
+    const raises: Raise[] = [{ kind: 'next' }, ...(c.n > 0 ? RAISES.map((by) => ({ kind: 'plus' as const, by })) : [])];
+    const same = (a: Raise, b: Raise) => a.kind === b.kind && (a.kind !== 'plus' || (b.kind === 'plus' && a.by === b.by));
 
     return (
         <Card>
             <CardContent className="space-y-4 p-4">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Gavel className="h-4 w-4 text-primary" />
-                    <span className="font-semibold">{bidding ? `Next bid ${formatLakhs(customL ?? next)}` : `Player is ${c.status}`}</span>
-                    <span className="text-muted-foreground">· click the team that raised the paddle</span>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <Gavel className="h-4 w-4 self-center text-primary" />
+                    <span className="text-sm text-muted-foreground">{bidding ? 'Next bid' : `Player is ${c.status}`}</span>
+                    {bidding && <span className={cn('font-display text-3xl font-bold tabular-nums', tooLow && 'text-destructive')}>{formatLakhs(amount)}</span>}
+                    {bidding && <span className="text-xs text-muted-foreground">then tap the team that raised the paddle</span>}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {TEAMS.map((t) => {
+                {bidding && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Raise by">
+                            {raises.map((r, i) => (
+                                <button
+                                    key={i}
+                                    role="radio"
+                                    aria-checked={same(raise, r)}
+                                    onClick={() => setRaise(r)}
+                                    className={cn(
+                                        'flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm font-semibold tabular-nums transition-colors',
+                                        same(raise, r) ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-muted/40 hover:bg-muted'
+                                    )}
+                                >
+                                    {r.kind === 'next' ? (c.n > 0 ? `+${short(nextBid(c) - c.bid)}` : 'Base') : `+${short(r.kind === 'plus' ? r.by : 0)}`}
+                                    {r.kind === 'next' ? (
+                                        <kbd className="text-[9px] opacity-60">Esc</kbd>
+                                    ) : (
+                                        <kbd className="text-[9px] opacity-60">{RAISE_KEYS[i - 1]}</kbd>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                        <form
+                            className={cn('ml-auto flex items-center gap-1 rounded-md border p-0.5', raise.kind === 'exact' ? 'border-primary' : 'border-border')}
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                // "1,5" and "1.5" both work
+                                const v = Number(exact.trim().replace(',', '.'));
+                                if (!(v > 0)) return;
+                                setRaise({ kind: 'exact', amount: unit === 'Cr' ? crToLakhs(v) : Math.round(v) });
+                            }}
+                        >
+                            <Input
+                                value={exact}
+                                onChange={(e) => setExact(e.target.value)}
+                                inputMode="decimal"
+                                placeholder="Exact"
+                                aria-label="Exact bid amount"
+                                className="h-8 w-20 border-0"
+                            />
+                            <select aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value as 'L' | 'Cr')} className="h-8 rounded bg-background px-1 text-sm">
+                                <option value="Cr">Cr</option>
+                                <option value="L">L</option>
+                            </select>
+                            <Button size="sm" type="submit" variant="secondary" className="h-8">
+                                Set
+                            </Button>
+                        </form>
+                    </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="group" aria-label="Bid for team">
+                    {TEAMS.map((t, i) => {
                         const s = state.teams[t.code];
-                        const amount = customL ?? next;
                         const holding = c.team === t.code && c.n > 0;
                         const cantAfford = s && s.purse < amount;
                         const full = s && (s.n >= SQUAD_LIMIT || (c.os && s.os >= OVERSEAS_LIMIT));
                         return (
                             <button
                                 key={t.code}
-                                disabled={!bidding || busy || holding || customBad}
+                                disabled={!bidding || busy || holding || tooLow}
                                 onClick={() => bid(t.code)}
                                 className={cn(
-                                    'rounded-lg border-2 p-2 text-left transition active:scale-95 disabled:opacity-40',
-                                    holding ? 'border-primary' : 'border-transparent',
+                                    'relative rounded-lg border-2 p-2 text-left transition active:scale-95 disabled:opacity-40',
+                                    holding ? 'border-white disabled:opacity-100' : 'border-transparent',
                                     (cantAfford || full) && 'ring-2 ring-destructive'
                                 )}
                                 style={{ background: t.color, color: t.fg }}
-                                title={cantAfford ? 'Not enough purse' : full ? 'Squad or overseas limit reached' : undefined}
+                                title={cantAfford ? 'Not enough purse' : full ? 'Squad or overseas limit reached' : holding ? 'Highest bidder' : `${t.code} bids ${formatLakhs(amount)}`}
                             >
+                                <kbd className="absolute right-1.5 top-1 text-[10px] opacity-60">{TEAM_KEYS[i]}</kbd>
                                 <div className="font-display text-xl font-bold">{t.code}</div>
-                                <div className="text-[11px] opacity-80">{s ? `${formatLakhs(s.purse)} left` : '—'}</div>
+                                <div className="text-[11px] opacity-80 tabular-nums">{s ? `${formatLakhs(holding ? s.purse - c.bid : s.purse)} left` : '—'}</div>
+                                <div className="text-[10px] opacity-70 tabular-nums">{s ? `${s.n}/${SQUAD_LIMIT} · ${s.os}/${OVERSEAS_LIMIT} OS` : ''}</div>
+                                {holding && <div className="text-[10px] font-bold uppercase">Leading</div>}
                             </button>
                         );
                     })}
                 </div>
 
-                <div className="flex flex-wrap items-end gap-2">
-                    <div>
-                        <label className={fieldLabel}>Custom bid (₹ Cr)</label>
-                        <Input
-                            value={custom}
-                            onChange={(e) => setCustom(e.target.value)}
-                            inputMode="decimal"
-                            placeholder={String(next / 100)}
-                            className={cn('w-32', customBad && 'border-destructive')}
-                        />
-                    </div>
-                    <Button variant="secondary" disabled={busy || history.length === 0} onClick={undo} title="Ctrl+Z">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="secondary" disabled={busy || history.length === 0} onClick={undo} title="Z or Ctrl+Z">
                         <Undo2 />
-                        Undo bid
+                        Undo bid <kbd className="text-[10px] opacity-60">Z</kbd>
                     </Button>
                     <div className="ml-auto flex gap-2">
-                        <Button
-                            variant="outline"
-                            disabled={busy || !bidding}
-                            onClick={() =>
-                                (c.n === 0 || confirm(`${c.n} bid(s) placed. Mark ${c.name} UNSOLD anyway?`)) &&
-                                act('Unsold', () => markUnsold(c)).then((ok) => ok && onResult(c.pid))
-                            }
-                        >
-                            Unsold
+                        <Button variant="outline" disabled={busy || !bidding} onClick={unsold}>
+                            Unsold <kbd className="text-[10px] opacity-60">U</kbd>
                         </Button>
-                        <Button
-                            variant="success"
-                            size="lg"
-                            disabled={busy || !bidding || !c.team || c.n === 0}
-                            onClick={() => {
-                                const t = c.team ? state.teams[c.team] : undefined;
-                                const problems = [
-                                    t && t.purse < c.bid && `${c.team} has only ${formatLakhs(t.purse)} left`,
-                                    t && t.n >= SQUAD_LIMIT && `${c.team} already has ${t.n} players`,
-                                    t && c.os && t.os >= OVERSEAS_LIMIT && `${c.team} already has ${t.os} overseas players`,
-                                ].filter(Boolean);
-                                if (problems.length && !confirm(`${problems.join('\n')}\n\nSell anyway?`)) return;
-                                act('Sold', () => markSold(c)).then((ok) => ok && onResult(c.pid));
-                            }}
-                        >
+                        <Button variant="success" size="lg" disabled={busy || !bidding || !c.team || c.n === 0} onClick={sell}>
                             <Gavel />
-                            Sold{c.team && c.n > 0 ? ` to ${c.team} · ${formatLakhs(c.bid)}` : ''}
+                            Sold{c.team && c.n > 0 ? ` to ${c.team} · ${formatLakhs(c.bid)}` : ''} <kbd className="text-[10px] opacity-60">S</kbd>
                         </Button>
                     </div>
                 </div>
+                <p className="text-[11px] text-muted-foreground">
+                    Keys: <kbd>1–0</kbd> team bids · <kbd>Q W E R T Y I</kbd> raise · <kbd>Esc</kbd> normal raise · <kbd>S</kbd> sold · <kbd>U</kbd> unsold · <kbd>Z</kbd> undo ·{' '}
+                    <kbd>N</kbd> next player · <kbd>/</kbd> search
+                </p>
             </CardContent>
         </Card>
     );
 }
 
-// ---- Next player ---------------------------------------------------------------
+/** Fix a sale: wrong team clicked or wrong price. */
+function EditSale({ pid, r, current, onClose }: { pid: string; r: LiveResult; current: LiveCurrent | null; onClose: () => void }) {
+    const [team, setTeam] = useState(r.team ?? TEAMS[0].code);
+    const [price, setPrice] = useState(String((r.price ?? 0) / 100));
+    const [busy, setBusy] = useState(false);
+    const lakhs = crToLakhs(Number(price.trim().replace(',', '.')));
+    const bad = !(lakhs > 0);
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+            <form
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Correct sale of ${r.name}`}
+                className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-5 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+                onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (bad) return;
+                    setBusy(true);
+                    const ok = await run('Edit sale', () => editSale(pid, r, team, lakhs, current));
+                    setBusy(false);
+                    if (ok) {
+                        toast.success('Sale updated');
+                        onClose();
+                    }
+                }}
+            >
+                <p className="font-semibold">Correct sale · {r.name}</p>
+                <p className="text-xs text-muted-foreground">
+                    Now: {r.team} for {formatLakhs(r.price)}. Purses and squad counts move with it.
+                </p>
+                <div>
+                    <label className={fieldLabel} htmlFor="edit-team">
+                        Team
+                    </label>
+                    <select id="edit-team" value={team} onChange={(e) => setTeam(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
+                        {TEAMS.map((t) => (
+                            <option key={t.code} value={t.code}>
+                                {t.code} — {t.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div>
+                    <label className={fieldLabel} htmlFor="edit-price">
+                        Price (₹ Cr)
+                    </label>
+                    <Input id="edit-price" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className={cn(bad && 'border-destructive')} autoFocus />
+                    {!bad && <p className="mt-1 text-xs text-muted-foreground">{formatLakhs(lakhs)}</p>}
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" onClick={onClose}>
+                        Cancel
+                    </Button>
+                    <Button type="submit" disabled={busy || bad || (team === r.team && lakhs === r.price)}>
+                        Save
+                    </Button>
+                </div>
+            </form>
+        </div>
+    );
+}
 
 const POOL = (poolData as AuctionPool).players;
 const POOL_BY_ID = new Map(POOL.map((p) => [playerId(p.name), p]));
-
-function NextPlayer({ state }: { state: ReturnType<typeof useAuction>['state'] }) {
-    const [name, setName] = useState('');
-    const [role, setRole] = useState<Role | ''>('');
-    const [os, setOs] = useState(false);
-    const [base, setBase] = useState(50);
-    const [set, setSet] = useState('');
-    const [busy, setBusy] = useState(false);
-
-    // Next official-list player (auction order) not yet sold/unsold and not on screen
-    const upNext = POOL.find((p) => !state.results[playerId(p.name)] && state.current?.pid !== playerId(p.name));
-    const done = POOL.filter((p) => state.results[playerId(p.name)]).length;
-
-    const fill = (p: PoolPlayer) => {
-        setName(p.name);
-        setRole(p.role);
-        setOs(p.os);
-        setBase(p.base);
-        setSet(setLabel(p));
-    };
-
-    const onName = (v: string) => {
-        setName(v);
-        const hit = POOL_BY_ID.get(playerId(v));
-        if (hit) fill(hit);
-    };
-
-    const bringNow = async (p: PoolPlayer) => {
-        const c = state.current;
-        if (c && c.status === 'bidding' && c.n > 0 && !confirm(`${c.name} still has a live bid (${formatLakhs(c.bid)}). Replace anyway?`)) return;
-        setBusy(true);
-        await run('Bring up', () => bringPlayer({ name: p.name, role: p.role, os: p.os, base: p.base, set: setLabel(p) }));
-        setBusy(false);
-    };
-
-    const pid = playerId(name);
-    const already = pid ? state.results[pid] : undefined;
-    const c = state.current;
-
-    const go = async () => {
-        if (!name.trim()) return;
-        if (c && c.status === 'bidding' && c.n > 0 && !confirm(`${c.name} still has a live bid (${formatLakhs(c.bid)}). Replace anyway?`)) return;
-        if (already && !confirm(`${name} is already ${already.status}. Bring up again?`)) return;
-        setBusy(true);
-        const ok = await run('Bring up', () => bringPlayer({ name, role: role || null, os, base, set }));
-        setBusy(false);
-        if (ok) {
-            setName('');
-            setRole('');
-            setOs(false);
-        }
-    };
-
-    return (
-        <Card>
-            <CardHeader className="pb-2">
-                <CardTitle className="text-base">Next player</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-                <p className="text-xs text-muted-foreground">
-                    Official list: {done}/{POOL.length} done
-                </p>
-                {upNext ? (
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
-                        <div className="min-w-0 flex-1">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
-                                Up next · #{upNext.sr} · {setLabel(upNext)}
-                            </p>
-                            <p className="truncate font-semibold">
-                                {upNext.name}{' '}
-                                <span className="text-sm font-normal text-muted-foreground">
-                                    {upNext.country} · {ROLES.find((r) => r.code === upNext.role)?.label} · {CAPPED_LABEL[upNext.capped]} · base{' '}
-                                    {formatLakhs(upNext.base)}
-                                </span>
-                            </p>
-                        </div>
-                        <Button size="sm" variant="secondary" onClick={() => fill(upNext)}>
-                            Edit first
-                        </Button>
-                        <Button size="sm" disabled={busy} onClick={() => bringNow(upNext)}>
-                            Bring up now
-                        </Button>
-                    </div>
-                ) : (
-                    <p className="text-sm text-muted-foreground">Every player on the official list is done. Type a name to bring one back (accelerated round).</p>
-                )}
-                <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-                    <div>
-                        <label className={fieldLabel}>Name</label>
-                        <Input list="auction-pool" value={name} onChange={(e) => onName(e.target.value)} placeholder="Type or pick a player" />
-                        <datalist id="auction-pool">
-                            {POOL.map((p) => (
-                                <option key={p.sr} value={p.name}>
-                                    {`#${p.sr} ${p.set} · ${formatLakhs(p.base)}`}
-                                </option>
-                            ))}
-                        </datalist>
-                        {already && <p className="mt-1 text-xs text-warning">Already {already.status}</p>}
-                    </div>
-                    <div>
-                        <label className={fieldLabel}>Role</label>
-                        <select
-                            value={role}
-                            onChange={(e) => setRole(e.target.value as Role | '')}
-                            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
-                        >
-                            <option value="">—</option>
-                            {ROLES.map((r) => (
-                                <option key={r.code} value={r.code}>
-                                    {r.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div>
-                        <label className={fieldLabel}>Base price</label>
-                        <select
-                            value={base}
-                            onChange={(e) => setBase(Number(e.target.value))}
-                            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
-                        >
-                            {[...new Set([...BASE_PRICES, base])]
-                                .sort((a, b) => a - b)
-                                .map((b) => (
-                                    <option key={b} value={b}>
-                                        {formatLakhs(b)}
-                                    </option>
-                                ))}
-                        </select>
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                    <label className="flex h-10 items-center gap-2 text-sm">
-                        <input type="checkbox" checked={os} onChange={(e) => setOs(e.target.checked)} className="h-4 w-4" />
-                        Overseas
-                    </label>
-                    <div>
-                        <label className={fieldLabel}>Set (optional)</label>
-                        <Input value={set} onChange={(e) => setSet(e.target.value)} maxLength={40} placeholder="Marquee 1" className="w-44" />
-                    </div>
-                    <Button className="ml-auto" disabled={busy || !name.trim()} onClick={go}>
-                        Bring to auction
-                    </Button>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
 
 // ---- Show state, teams, danger zone ------------------------------------------------
 

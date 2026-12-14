@@ -131,16 +131,22 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
 }
 
 /** Purse left, squad size and overseas count for all 10 teams. */
-export function TeamPurses({ teams, active }: { teams: Record<string, LiveTeam>; active?: string | null }) {
+export function TeamPurses({ teams, active, onPick }: { teams: Record<string, LiveTeam>; active?: string | null; onPick?: (code: string) => void }) {
     const seeded = Object.keys(teams).length > 0;
     return (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {TEAMS.map((t) => {
                 const s = teams[t.code];
+                const Box = onPick ? 'button' : 'div';
                 return (
-                    <div
+                    <Box
                         key={t.code}
-                        className={cn('rounded-lg border bg-card p-2.5 transition-colors', active === t.code ? 'border-primary' : 'border-border')}
+                        {...(onPick ? { type: 'button' as const, onClick: () => onPick(t.code), title: `See the ${t.name} squad` } : {})}
+                        className={cn(
+                            'rounded-lg border bg-card p-2.5 text-left transition-colors',
+                            active === t.code ? 'border-primary' : 'border-border',
+                            onPick && 'hover:border-muted-foreground/60'
+                        )}
                         style={{ boxShadow: `inset 0 3px 0 ${t.accent}` }}
                     >
                         <div className="flex items-center justify-between">
@@ -157,7 +163,7 @@ export function TeamPurses({ teams, active }: { teams: Record<string, LiveTeam>;
                                 'purse left'
                             )}
                         </p>
-                    </div>
+                    </Box>
                 );
             })}
         </div>
@@ -231,14 +237,14 @@ export function ResultsList({
                     <li key={r.pid} className="flex items-center gap-3 px-3 py-2">
                         <PlayerAvatar photoKey={photoKeyForName(r.name)} name={r.name} className="h-9 w-9" />
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
+                            <p className="line-clamp-2 break-words text-sm font-semibold leading-tight">
                                 {r.name}
                                 {r.os && <Globe2 className="ml-1 inline h-3 w-3 text-[#93c5fd]" aria-label="Overseas" />}
                             </p>
                             <p className="text-[11px] text-muted-foreground">{roleLabel(r.role) ?? ''}</p>
                         </div>
                         {r.status === 'sold' && r.team && <TeamChip code={r.team} />}
-                        <span className="w-20 text-right font-semibold tabular-nums">{r.status === 'sold' ? formatLakhs(r.price) : 'Unsold'}</span>
+                        <span className="shrink-0 text-right font-semibold tabular-nums sm:w-20">{r.status === 'sold' ? formatLakhs(r.price) : 'Unsold'}</span>
                         {action?.(r.pid, r)}
                     </li>
                 ))}

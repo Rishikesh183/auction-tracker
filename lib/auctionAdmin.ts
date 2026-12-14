@@ -74,8 +74,34 @@ export async function setBid(bid: number, team: string | null, n: number) {
     });
 }
 
-/** Hammer down: current -> sold, result recorded, team purse/squad updated in one atomic write. */
-export async function markSold(c: LiveCurrent) {
+type Db = Awaited<ReturnType<typeof getDb>>;
+
+/** Purse / squad / overseas changes per team, merged so one team never gets two writes to the same path. */
+function teamPatch(m: Db['m'], moves: { team: string; price: number; os: boolean; sign: 1 | -1 }[]) {
+    const per = new Map<string, { purse: number; n: number; os: number }>();
+    for (const x of moves) {
+        const t = per.get(x.team) ?? { purse: 0, n: 0, os: 0 };
+        // sign +1 = player joins (purse goes down), -1 = player leaves (money back)
+        t.purse -= x.sign * x.price;
+        t.n += x.sign;
+        t.os += x.os ? x.sign : 0;
+        per.set(x.team, t);
+    }
+    const patch: Record<string, unknown> = {};
+    for (const [team, d] of per) {
+        if (d.purse) patch[`live/teams/${team}/purse`] = m.increment(d.purse);
+        if (d.n) patch[`live/teams/${team}/n`] = m.increment(d.n);
+        if (d.os) patch[`live/teams/${team}/os`] = m.increment(d.os);
+    }
+    return patch;
+}
+
+/**
+ * Hammer down: current -> sold, result recorded, team purse/squad updated in one atomic write.
+ * `prev` = this player's existing result, if any: a player sold earlier and sold again
+ * (brought back by mistake) refunds the first sale instead of charging twice.
+ */
+export async function markSold(c: LiveCurrent, prev?: LiveResult) {
     if (!c.team || c.n === 0) throw new Error('No bid to sell at');
     const { db, m } = await getDb();
     const result: LiveResult = clean({
@@ -93,10 +119,32 @@ export async function markSold(c: LiveCurrent) {
         'live/current/status': 'sold',
         'live/current/at': m.serverTimestamp(),
         [`live/results/${c.pid}`]: result,
-        [`live/teams/${c.team}/purse`]: m.increment(-c.bid),
-        [`live/teams/${c.team}/n`]: m.increment(1),
-        [`live/teams/${c.team}/os`]: m.increment(c.os ? 1 : 0),
+        ...teamPatch(m, [
+            ...(prev?.status === 'sold' && prev.team ? [{ team: prev.team, price: prev.price ?? 0, os: Boolean(prev.os), sign: -1 as const }] : []),
+            { team: c.team, price: c.bid, os: Boolean(c.os), sign: 1 },
+        ]),
     });
+}
+
+/** Correct a sale (wrong team clicked, wrong price): moves the money and squad counts. */
+export async function editSale(pid: string, r: LiveResult, team: string, price: number, current: LiveCurrent | null) {
+    if (r.status !== 'sold' || !r.team) throw new Error('Only a sold player can be edited');
+    if (!(price > 0)) throw new Error('Enter a price');
+    const { db, m } = await getDb();
+    const patch: Record<string, unknown> = {
+        [`live/results/${pid}/team`]: team,
+        [`live/results/${pid}/price`]: Math.round(price),
+        ...teamPatch(m, [
+            { team: r.team, price: r.price ?? 0, os: Boolean(r.os), sign: -1 },
+            { team, price: Math.round(price), os: Boolean(r.os), sign: 1 },
+        ]),
+    };
+    // still on screen as SOLD: fix the big display too
+    if (current?.pid === pid && current.status === 'sold') {
+        patch['live/current/team'] = team;
+        patch['live/current/bid'] = Math.round(price);
+    }
+    await m.update(m.ref(db), patch);
 }
 
 export async function markUnsold(c: LiveCurrent) {
@@ -123,11 +171,7 @@ export async function markUnsold(c: LiveCurrent) {
 export async function revertResult(pid: string, r: LiveResult, current: LiveCurrent | null) {
     const { db, m } = await getDb();
     const patch: Record<string, unknown> = { [`live/results/${pid}`]: null };
-    if (r.status === 'sold' && r.team && r.price) {
-        patch[`live/teams/${r.team}/purse`] = m.increment(r.price);
-        patch[`live/teams/${r.team}/n`] = m.increment(-1);
-        patch[`live/teams/${r.team}/os`] = m.increment(r.os ? -1 : 0);
-    }
+    if (r.status === 'sold' && r.team) Object.assign(patch, teamPatch(m, [{ team: r.team, price: r.price ?? 0, os: Boolean(r.os), sign: -1 }]));
     // If this player is still on screen, reopen bidding at the last bid
     if (current?.pid === pid) {
         patch['live/current/status'] = 'bidding';

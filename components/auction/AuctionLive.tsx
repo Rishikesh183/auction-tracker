@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ExternalLink, MessageCircle, Radio, Users } from 'lucide-react';
+import { ExternalLink, ImageDown, MessageCircle, Radio, Shirt, Users, Volume2, VolumeX } from 'lucide-react';
+import { useResultSounds, useSoundPref } from '@/lib/auctionSound';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { AUCTION_2027_AT } from '@/lib/teams';
@@ -15,6 +16,10 @@ import { cn } from '@/lib/utils';
 
 // Players tab code + its 50 KB list load only when a viewer opens the tab
 const PlayersList = dynamic(() => import('./PlayersList'), { ssr: false });
+// Squads tab (retained + bought) loads when opened
+const SquadsView = dynamic(() => import('./SquadsView'), { ssr: false });
+// Share-card popup (renderer + card fonts) loads on the first tap of a card button
+const ViewerCard = dynamic(() => import('./ViewerCard'), { ssr: false });
 
 function Countdown() {
     const now = useNow(1000);
@@ -80,16 +85,19 @@ const subscribeHash = (cb: () => void) => {
     return () => window.removeEventListener('hashchange', cb);
 };
 const readHash = () => window.location.hash;
+type Tab = 'live' | 'players' | 'squads';
 
 function Board() {
     const hash = useSyncExternalStore(subscribeHash, readHash, () => '');
-    const tab: 'live' | 'players' = hash === '#players' ? 'players' : 'live';
-    const showTab = (t: 'live' | 'players') => {
+    const tab: Tab = hash === '#players' ? 'players' : hash === '#squads' ? 'squads' : 'live';
+    const showTab = (t: Tab) => {
         // pushState: Back returns to the live board
-        if (t === 'players') history.pushState(null, '', '#players');
+        if (t !== 'live') history.pushState(null, '', `#${t}`);
         else history.replaceState(null, '', window.location.pathname + window.location.search);
         window.dispatchEvent(new HashChangeEvent('hashchange'));
+        window.scrollTo({ top: 0 });
     };
+    const [squadTeam, setSquadTeam] = useState('CSK');
 
     const { state, loaded, connected, error, trail } = useAuction();
     // Chat open by default on wide screens only (on phones it would cover the board)
@@ -98,6 +106,11 @@ function Board() {
     const chatOpen = chatPref ?? wide;
 
     const { current, meta, teams, results } = state;
+    const [soundOn, setSoundOn] = useSoundPref();
+    const [cardPid, setCardPid] = useState<string | null>(null);
+    // a result reverted by the admin while its card is open: the popup just closes
+    const cardResult = cardPid ? results[cardPid] : undefined;
+    useResultSounds(results, loaded, soundOn);
     const started = meta.state !== 'pre' || Boolean(current) || Object.keys(results).length > 0;
     const statusLabel = !connected
         ? loaded
@@ -130,6 +143,16 @@ function Board() {
                             </a>
                         </Button>
                     )}
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        aria-pressed={soundOn}
+                        onClick={() => setSoundOn(!soundOn)}
+                        title={soundOn ? 'Sounds on: a gavel when a player is sold or unsold' : 'Sounds off'}
+                    >
+                        {soundOn ? <Volume2 /> : <VolumeX />}
+                        {soundOn ? 'Sound on' : 'Sound off'}
+                    </Button>
                     {!chatOpen && (
                         <Button size="sm" variant="outline" onClick={() => setChatOpen(true)}>
                             <MessageCircle />
@@ -156,6 +179,7 @@ function Board() {
                             [
                                 ['live', 'Live', Radio],
                                 ['players', 'All players', Users],
+                                ['squads', 'Squads', Shirt],
                             ] as const
                         ).map(([t, label, Icon]) => (
                             <button
@@ -175,11 +199,33 @@ function Board() {
                     </div>
                     {tab === 'players' ? (
                         <PlayersList results={results} current={current} />
+                    ) : tab === 'squads' ? (
+                        <SquadsView results={results} teams={teams} team={squadTeam} onTeam={setSquadTeam} />
                     ) : (
                         <>
                             {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
-                            <TeamPurses teams={teams} active={current?.status === 'bidding' ? current.team : null} />
-                            <ResultsList results={results} />
+                            <TeamPurses
+                                teams={teams}
+                                active={current?.status === 'bidding' ? current.team : null}
+                                onPick={(code) => {
+                                    setSquadTeam(code);
+                                    showTab('squads');
+                                }}
+                            />
+                            <ResultsList
+                                results={results}
+                                action={(pid, r) => (
+                                    <button
+                                        onClick={() => setCardPid(pid)}
+                                        className="flex shrink-0 items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                                        aria-label={`Get ${r.name}'s share card`}
+                                        title="Download or share this player's card"
+                                    >
+                                        <ImageDown className="h-3.5 w-3.5" />
+                                        Card
+                                    </button>
+                                )}
+                            />
                         </>
                     )}
                 </div>
@@ -192,6 +238,7 @@ function Board() {
                     />
                 )}
             </div>
+            {cardResult && <ViewerCard result={cardResult} onClose={() => setCardPid(null)} />}
         </div>
     );
 }
