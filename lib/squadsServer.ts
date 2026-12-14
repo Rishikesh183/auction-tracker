@@ -31,17 +31,23 @@ export async function fetchTrades(): Promise<Trade[]> {
 
 async function loadSnapshot(): Promise<SquadSnapshot> {
     const [p, t, tr] = await Promise.all([
-        supabaseServer.from('squad_players').select('*').eq('season', SEASON).limit(1000),
-        supabaseServer.from('season_teams').select('team_code, purse').eq('season', SEASON),
+        // Fixed row order: same data must give byte-identical output (see below)
+        supabaseServer.from('squad_players').select('*').eq('season', SEASON).order('id').limit(1000),
+        supabaseServer.from('season_teams').select('team_code, purse').eq('season', SEASON).order('team_code'),
         fetchTrades(),
     ]);
     if (p.error) throw p.error;
     if (t.error) throw t.error;
+    const players = (p.data ?? []).map((r) => ({ ...r, price: Number(r.price) }));
+    // `at` = newest row change, NOT the fetch time. Vercel bills an ISR write only when a
+    // revalidation produces different output; a clock timestamp here made every 60 s refresh
+    // (and every page built from it) a new ~15-unit write, so traffic drove ISR writes.
+    const at = players.reduce((m, r) => (r.updated_at && r.updated_at > m ? r.updated_at : m), '') || '2026-01-01T00:00:00.000Z';
     return {
         trades: tr,
-        players: (p.data ?? []).map((r) => ({ ...r, price: Number(r.price) })),
+        players,
         teams: (t.data ?? []).map((r) => ({ team_code: r.team_code, purse: r.purse == null ? null : Number(r.purse) })),
-        at: new Date().toISOString(),
+        at,
     };
 }
 
