@@ -42,3 +42,11 @@ next-env.d.ts
 
 !.env.example
 /.next-verify/
+
+# firebase emulator / CLI
+firebase-debug.log
+database-debug.log
+ui-debug.log
+.firebase/
+# service account keys: never commit
+*-firebase-adminsdk-*.json

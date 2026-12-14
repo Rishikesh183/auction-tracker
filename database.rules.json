@@ -1,0 +1,91 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "live": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true",
+
+      "current": {
+        ".validate": "newData.hasChildren(['pid', 'name', 'base', 'bid', 'status', 'n', 'at'])",
+        "pid": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "role": { ".validate": "newData.val() === 'BAT' || newData.val() === 'BOWL' || newData.val() === 'AR' || newData.val() === 'WK'" },
+        "os": { ".validate": "newData.isBoolean()" },
+        "base": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+        "bid": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+        "team": { ".validate": "newData.isString() && newData.val().length <= 5" },
+        "status": { ".validate": "newData.val() === 'bidding' || newData.val() === 'sold' || newData.val() === 'unsold'" },
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+        "set": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      },
+
+      "results": {
+        "$pid": {
+          ".validate": "$pid.length <= 80 && newData.hasChildren(['name', 'status', 'at'])",
+          "name": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "status": { ".validate": "newData.val() === 'sold' || newData.val() === 'unsold'" },
+          "team": { ".validate": "newData.isString() && newData.val().length <= 5" },
+          "price": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "base": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "role": { ".validate": "newData.isString() && newData.val().length <= 4" },
+          "os": { ".validate": "newData.isBoolean()" },
+          "set": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+
+      "teams": {
+        "$code": {
+          ".validate": "$code.length <= 5 && newData.hasChildren(['purse', 'n', 'os'])",
+          "purse": { ".validate": "newData.isNumber() && newData.val() >= -10000 && newData.val() <= 100000" },
+          "n": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+          "os": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+          "$other": { ".validate": false }
+        }
+      },
+
+      "meta": {
+        ".validate": "newData.hasChildren(['state'])",
+        "state": { ".validate": "newData.val() === 'pre' || newData.val() === 'live' || newData.val() === 'break' || newData.val() === 'ended'" },
+        "msg": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "chat": { ".validate": "newData.isBoolean()" },
+        "stream": { ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')" },
+        "$other": { ".validate": false }
+      },
+
+      "$other": { ".validate": false }
+    },
+
+    "chat": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true && !newData.exists()",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('live/meta/chat').val() === true && !root.child('bans').child(auth.uid).exists()) || auth.token.admin === true)",
+        ".validate": "newData.hasChildren(['uid', 'name', 'text', 'at']) && newData.child('at').val() === now && newData.parent().parent().child('rate').child(auth.uid).val() === now",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+        "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+        "at": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "rate": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.val() === now && (!data.exists() || newData.val() >= data.val() + 3000)"
+      }
+    },
+
+    "bans": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      "$uid": { ".validate": "newData.val() === true" }
+    }
+  }
+}

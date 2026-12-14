@@ -32,7 +32,9 @@ const POLL_MS = 10_000;
  * Admin pages (fresh: true) always use realtime.
  */
 const VIEWER_REALTIME = process.env.NEXT_PUBLIC_VIEWER_REALTIME === 'on';
-const VIEWER_POLL_MS = 8_000;
+// Retention is over and squads now change rarely (the auction is live on Firebase),
+// so viewers poll once a minute: 500 tabs x 8 h at 8 s was ~2M Vercel CDN requests.
+const VIEWER_POLL_MS = 60_000;
 
 /**
  * All squad players + purses for the season, kept live.

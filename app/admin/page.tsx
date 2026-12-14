@@ -281,6 +281,9 @@ function AuctionControl({ ctx }: { ctx: AdminCtx }) {
                     </h1>
                 </div>
                 <div className="flex gap-2">
+                    <Button asChild variant="default" size="sm">
+                        <Link href="/admin/auction-2027">Auction 2027 console</Link>
+                    </Button>
                     <Button asChild variant="outline" size="sm">
                         <Link href="/admin/retention">Retention control</Link>
                     </Button>
