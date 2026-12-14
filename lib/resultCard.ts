@@ -1,19 +1,26 @@
 'use client';
 
 // Sold / unsold share cards, drawn on a <canvas> in the admin's browser.
-// Zero server cost: no Vercel function, no edge OG render, no Firebase reads.
+// Zero server cost: no Vercel function, no edge OG render, no Firebase reads, nothing stored.
 // Three sizes: 16:9 (YouTube / X), 1:1 (Instagram feed), 9:16 (stories / status).
 //
-// Edge cases handled:
-//  - no photo, or photo fails to load  -> drawn silhouette (no SVG-to-canvas quirks)
-//  - long names                        -> 1 line, shrinking; then 2 lines; then shrink more
-//  - web fonts not loaded yet          -> waits (max 3 s), then falls back to system fonts
-//  - Safari without ctx.filter / letterSpacing / roundRect -> skipped or polyfilled
-//  - cross-origin photo without CORS   -> loaded with crossOrigin=anonymous, so it fails cleanly and
-//                                         falls back to the silhouette instead of tainting the canvas
+// The canvas is always drawn at the full export size (e.g. 1080x1080) whatever the admin's
+// screen is; the on-screen preview is just that PNG scaled down. So a phone and a desktop
+// export the exact same file, and nothing can reflow or get cut off.
+//
+// Two compositions, same visual language (dark navy, one soft team glow, upright heavy type):
+//  - no photo   -> the team code, huge and faded, is the backdrop; "SOLD TO" box on the right
+//  - with photo -> the player stands centre-right in front of the faded code; the "SOLD TO"
+//                  box overlaps his lower body
+// Left column: header with rules, accent bar + first name + SURNAME, price in the team colour,
+// set chip. Bottom: 2x2 (or 1x4) stat tiles with an accent edge; centred CRICMAWA footer.
+//
+// Edge cases: long names shrink to fit; web fonts wait max 3 s then fall back; photo without
+// CORS fails cleanly to the no-photo layout; Safari without letterSpacing/filter still works.
 
 import { getTeam, type TeamMeta } from './teams';
 import { formatLakhs, type Role } from './auction';
+import { anton, oswald } from './cardFonts';
 import { playerPhoto, photoKeyForName } from '@/components/PlayerAvatar';
 
 export type CardRatio = '16:9' | '1:1' | '9:16';
@@ -35,21 +42,57 @@ export interface CardData {
     role?: Role | null;
     os?: boolean;
     set?: string | null;
+    /** official list serial number (auction order) */
+    lot?: number | null;
+    country?: string | null;
 }
 
-const BG = '#0a0b0d';
-const FG = '#ecedee';
-const MUTED = '#8b919a';
-const GOLD = '#f2b33d';
 const ROLE: Record<string, string> = { BAT: 'Batter', BOWL: 'Bowler', AR: 'All-rounder', WK: 'Wicketkeeper' };
+const BG = '#090d15';
+const WHITE = '#ffffff';
+const MUTED = '#9aa3b2';
+const BRAND_GOLD = '#f2b33d';
+
+// ---- team palettes ------------------------------------------------------------------
+// box = the big "team name" box (team's main colour); accent = price, chip, highlighted tile,
+// header rules (must read on dark navy); sec = "SOLD TO" label, box edge, name bar.
+
+interface Style {
+    glow: string;
+    box: string;
+    boxInk: string;
+    accent: string;
+    accentInk: string;
+    sec: string;
+    secInk: string;
+}
+
+const STYLES: Record<string, Style> = {
+    CSK: { glow: '#f9cd05', box: '#f9cd05', boxInk: '#0b0b0b', accent: '#f9cd05', accentInk: '#0b0b0b', sec: '#1f5fd1', secInk: WHITE },
+    MI: { glow: '#0a5bc4', box: '#0b5cc9', boxInk: WHITE, accent: '#e2b84a', accentInk: '#0b0b0b', sec: '#e2b84a', secInk: '#0b0b0b' },
+    KKR: { glow: '#6a35b0', box: '#5b2d9a', boxInk: WHITE, accent: '#f2c94c', accentInk: '#0b0b0b', sec: '#f2c94c', secInk: '#2a1747' },
+    SRH: { glow: '#f26522', box: '#f26522', boxInk: '#0b0b0b', accent: '#ff8a1f', accentInk: '#0b0b0b', sec: '#e1251b', secInk: WHITE },
+    GT: { glow: '#2f5a96', box: '#d8b76a', boxInk: '#0b0b0b', accent: '#d8b76a', accentInk: '#0b0b0b', sec: '#3d6ba8', secInk: WHITE },
+    RR: { glow: '#ea1a85', box: '#ea1a85', boxInk: WHITE, accent: '#ff5fae', accentInk: '#1a0610', sec: '#254aa5', secInk: WHITE },
+    PBKS: { glow: '#dd1f2d', box: '#dd1f2d', boxInk: WHITE, accent: '#f5c542', accentInk: '#0b0b0b', sec: '#c0c3c7', secInk: '#0b0b0b' },
+    LSG: { glow: '#1e63c4', box: '#1e63c4', boxInk: WHITE, accent: '#ff9a1a', accentInk: '#0b0b0b', sec: '#ff9a1a', secInk: '#0b0b0b' },
+    RCB: { glow: '#d0102e', box: '#d0102e', boxInk: WHITE, accent: '#e0bd4c', accentInk: '#0b0b0b', sec: '#e0bd4c', secInk: '#0b0b0b' },
+    DC: { glow: '#1f5fd1', box: '#1f5fd1', boxInk: WHITE, accent: '#ff4d55', accentInk: WHITE, sec: '#ef1b23', secInk: WHITE },
+};
+
+const UNSOLD_STYLE: Style = { glow: '#5b606a', box: '#e0553f', boxInk: WHITE, accent: '#c9ced6', accentInk: '#0b0b0b', sec: '#4b505a', secInk: WHITE };
+
+function styleFor(team: TeamMeta | undefined): Style {
+    if (!team) return UNSOLD_STYLE;
+    return STYLES[team.code] ?? { glow: team.color, box: team.color, boxInk: team.fg, accent: team.accent, accentInk: '#0b0b0b', sec: team.accent, secInk: '#0b0b0b' };
+}
 
 // ---- assets -------------------------------------------------------------------
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
-    const key = src;
-    let p = images.get(key);
+    let p = images.get(src);
     if (!p) {
         p = new Promise((resolve) => {
             const img = new Image();
@@ -59,9 +102,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
             img.onerror = () => resolve(null);
             img.src = src;
         });
-        images.set(key, p);
+        images.set(src, p);
         // don't cache failures forever (photo may be added later in the day)
-        p.then((img) => !img && images.delete(key));
+        p.then((img) => !img && images.delete(src));
     }
     return p;
 }
@@ -75,25 +118,32 @@ async function playerImage(name: string) {
 }
 
 interface Fonts {
-    display: string;
-    body: string;
+    /** Anton: surname, price, ghost code */
+    head: string;
+    /** Inter (heavy): first name, team name, tile values */
+    sans: string;
+    /** Oswald: spaced labels */
+    label: string;
 }
 
 let fontsP: Promise<Fonts> | null = null;
 
-/** next/font hashes family names: read them from the CSS variables set on <body>. */
 function loadFonts(): Promise<Fonts> {
     fontsP ??= (async () => {
-        const css = getComputedStyle(document.body);
-        const display = css.getPropertyValue('--font-barlow').trim() || '"Arial Narrow", Arial';
-        const body = css.getPropertyValue('--font-inter').trim() || 'system-ui, Arial';
-        const fonts: Fonts = { display: `${display}, "Arial Narrow", Arial, sans-serif`, body: `${body}, system-ui, Arial, sans-serif` };
+        const inter = getComputedStyle(document.body).getPropertyValue('--font-inter').trim();
+        const fonts: Fonts = {
+            head: `${anton.style.fontFamily}, Impact, "Arial Narrow", Arial, sans-serif`,
+            sans: `${inter ? `${inter}, ` : ''}system-ui, "Segoe UI", Arial, sans-serif`,
+            label: `${oswald.style.fontFamily}, "Arial Narrow", Arial, sans-serif`,
+        };
         try {
             await Promise.race([
                 Promise.all([
-                    document.fonts.load(`700 100px ${fonts.display}`),
-                    document.fonts.load(`600 40px ${fonts.body}`),
-                    document.fonts.load(`500 40px ${fonts.body}`),
+                    document.fonts.load(`400 100px ${fonts.head}`),
+                    document.fonts.load(`900 60px ${fonts.sans}`),
+                    document.fonts.load(`800 60px ${fonts.sans}`),
+                    document.fonts.load(`600 40px ${fonts.label}`),
+                    document.fonts.load(`700 40px ${fonts.label}`),
                 ]),
                 new Promise((r) => setTimeout(r, 3000)),
             ]);
@@ -105,90 +155,75 @@ function loadFonts(): Promise<Fonts> {
     return fontsP;
 }
 
-// ---- drawing helpers -------------------------------------------------------------
+// ---- helpers ------------------------------------------------------------------------
 
 type Ctx = CanvasRenderingContext2D;
+const rad = (deg: number) => (deg * Math.PI) / 180;
 
-function rrect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(x, y, w, h, r);
-        return;
-    }
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-}
-
-function spacing(ctx: Ctx, px: number) {
+function track(ctx: Ctx, px: number) {
     if ('letterSpacing' in ctx) (ctx as Ctx & { letterSpacing: string }).letterSpacing = `${px}px`;
 }
 
-/** Width of text including letter spacing (measureText already accounts for it where supported). */
-const width = (ctx: Ctx, s: string) => ctx.measureText(s).width;
+const tw = (ctx: Ctx, s: string) => ctx.measureText(s).width;
 
-function wrap(ctx: Ctx, words: string[], maxW: number): string[] {
-    const lines: string[] = [];
-    let line = '';
-    for (const w of words) {
-        const next = line ? `${line} ${w}` : w;
-        if (line && width(ctx, next) > maxW) {
-            lines.push(line);
-            line = w;
-        } else line = next;
-    }
-    if (line) lines.push(line);
-    return lines;
-}
-
-/** Set `weight size family` + letter spacing, shrinking size until `text` fits maxW. */
-function fitLine(ctx: Ctx, text: string, weight: number, size: number, family: string, track: number, maxW: number) {
+/** Set font, shrinking from `size` until `text` fits `maxW`. Returns the size used. */
+function fit(ctx: Ctx, text: string, weight: number, family: string, size: number, maxW: number, trackEm = 0, min = size * 0.4) {
     let s = size;
     for (;;) {
         ctx.font = `${weight} ${s}px ${family}`;
-        spacing(ctx, track * (s / size));
-        if (width(ctx, text) <= maxW || s <= size * 0.6) return;
-        s -= 1;
+        track(ctx, trackEm * s);
+        if (tw(ctx, text) <= maxW || s <= min) return s;
+        s = Math.max(min, s - Math.max(1, s * 0.03));
     }
 }
 
-/** Biggest font size (and line split) that fits the name in maxW, at most 2 lines. */
-function fitName(ctx: Ctx, family: string, text: string, maxW: number, max: number) {
-    const words = text.split(/\s+/).filter(Boolean);
-    const set = (size: number) => (ctx.font = `700 ${size}px ${family}`);
-    // 1) one line, down to 72% of max
-    for (let s = max; s >= max * 0.72; s -= 4) {
-        set(s);
-        if (width(ctx, text) <= maxW) return { size: s, lines: [text] };
-    }
-    // 2) two lines, from max down
-    for (let s = max; s >= 24; s -= 4) {
-        set(s);
-        const lines = wrap(ctx, words, maxW);
-        if (lines.length <= 2 && lines.every((l) => width(ctx, l) <= maxW)) return { size: s, lines };
-    }
-    set(24);
-    return { size: 24, lines: [text] };
+function rgb(hex: string): [number, number, number] {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** Silhouette when there is no photo. Fits (cx, bottom, size). */
-function silhouette(ctx: Ctx, cx: number, bottom: number, size: number, color: string) {
-    ctx.save();
-    ctx.fillStyle = color;
+const rgba = (hex: string, a: number) => `rgba(${rgb(hex).join(', ')}, ${a})`;
+
+function mix(a: string, b: string, t: number) {
+    const x = rgb(a);
+    const y = rgb(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/** Parallelogram: top edge shifted right by `slant`. Optional rounded corners. */
+function para(ctx: Ctx, x: number, y: number, w: number, h: number, slant: number, r = 0) {
+    const p: [number, number][] = [
+        [x + slant, y],
+        [x + w + slant, y],
+        [x + w, y + h],
+        [x, y + h],
+    ];
     ctx.beginPath();
-    ctx.arc(cx, bottom - size * 0.62, size * 0.19, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(cx - size * 0.36, bottom);
-    ctx.bezierCurveTo(cx - size * 0.36, bottom - size * 0.3, cx - size * 0.2, bottom - size * 0.4, cx, bottom - size * 0.4);
-    ctx.bezierCurveTo(cx + size * 0.2, bottom - size * 0.4, cx + size * 0.36, bottom - size * 0.3, cx + size * 0.36, bottom);
+    if (!r) {
+        ctx.moveTo(...p[0]);
+        p.slice(1).forEach((q) => ctx.lineTo(...q));
+        ctx.closePath();
+        return;
+    }
+    // rounded: arcTo through each corner
+    const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    ctx.moveTo(...mid(p[3], p[0]));
+    for (let i = 0; i < 4; i++) {
+        const c = p[i];
+        const n = p[(i + 1) % 4];
+        ctx.arcTo(c[0], c[1], n[0], n[1], r);
+    }
     ctx.closePath();
-    ctx.fill();
-    ctx.restore();
 }
+
+/** "₹14.25 Cr" -> ["₹14.25", "CR"] */
+function splitMoney(s: string): [string, string] {
+    const m = /^(.*?)\s+(Cr|L)$/.exec(s);
+    return m ? [m[1], m[2].toUpperCase()] : [s, ''];
+}
+
+// ---- layout ----------------------------------------------------------------------
 
 interface Box {
     x: number;
@@ -197,116 +232,96 @@ interface Box {
     h: number;
 }
 
-/**
- * Player cut-out (or photo) standing on the bottom of `box`, faded out at the edges
- * named in `fade` so it melts into the background.
- */
-function drawPlayer(ctx: Ctx, img: HTMLImageElement | null, box: Box, fade: { bottom: number; left?: number }, grey: boolean) {
-    const off = document.createElement('canvas');
-    off.width = Math.round(box.w);
-    off.height = Math.round(box.h);
-    const o = off.getContext('2d')!;
-    if (img) {
-        // contain, anchored bottom-centre (cut-outs stand on the edge)
-        const s = Math.min(box.w / img.naturalWidth, box.h / img.naturalHeight);
-        const w = img.naturalWidth * s;
-        const h = img.naturalHeight * s;
-        if (grey && 'filter' in o) o.filter = 'grayscale(1) brightness(0.8)';
-        o.drawImage(img, (box.w - w) / 2, box.h - h, w, h);
-        o.filter = 'none';
-    } else {
-        silhouette(o, box.w / 2, box.h, Math.min(box.w, box.h) * 0.95, 'rgba(255,255,255,0.045)');
-    }
-    // fade masks
-    o.globalCompositeOperation = 'destination-in';
-    if (fade.bottom > 0) {
-        const g = o.createLinearGradient(0, box.h - fade.bottom, 0, box.h);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        o.fillStyle = g;
-        o.fillRect(0, 0, box.w, box.h);
-    }
-    if (fade.left) {
-        const g = o.createLinearGradient(0, 0, fade.left, 0);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,0,1)');
-        o.fillStyle = g;
-        o.fillRect(0, 0, box.w, box.h);
-    }
-    ctx.drawImage(off, box.x, box.y);
-}
-
-// ---- layout ----------------------------------------------------------------------
-
 interface Layout {
-    photo: Box;
-    fade: { bottom: number; left?: number };
-    glow: { x: number; y: number; r: number };
-    /** text column */
-    text: Box;
-    align: 'left' | 'center';
-    /** middle: centre the text block in `text`; bottom: sit on its bottom edge (grows upward) */
-    valign: 'middle' | 'bottom';
-    /** base unit, px */
-    u: number;
-    name: number;
+    /** label/UI scale */
+    k: number;
+    headerY: number;
+    /** name column: left, top, width (and width when a photo shares the space) */
+    col: { x: number; top: number; w: number; wPhoto: number };
+    first: number;
+    surname: number;
     price: number;
-    footerY: number;
-    /** huge faint word behind the player */
-    ghost: { x: number; y: number; size: number };
+    /** faded team code: right edge, baseline, max size, max width */
+    ghost: { r: number; base: number; size: number; maxW: number };
+    glow: { x: number; y: number; r: number };
+    photo: Box;
+    /** sold-to block: left, right, label top, box top, box height */
+    sold: { x: number; r: number; labelY: number; boxY: number; boxH: number };
+    stats: { x: number; y: number; w: number; cols: number; rowH: number; gap: number };
+    footY: number;
 }
 
 const LAYOUTS: Record<CardRatio, Layout> = {
     '16:9': {
-        photo: { x: 900, y: 70, w: 1020, h: 1010 },
-        fade: { bottom: 220, left: 200 },
-        glow: { x: 1420, y: 560, r: 760 },
-        text: { x: 110, y: 110, w: 820, h: 780 },
-        align: 'left',
-        valign: 'middle',
-        u: 1,
-        name: 150,
+        k: 1.25,
+        headerY: 84,
+        col: { x: 120, top: 150, w: 820, wPhoto: 700 },
+        first: 64,
+        surname: 210,
         price: 170,
-        footerY: 1000,
-        ghost: { x: 1420, y: 760, size: 560 },
+        ghost: { r: 1960, base: 600, size: 560, maxW: 980 },
+        glow: { x: 1600, y: 260, r: 1100 },
+        photo: { x: 800, y: 110, w: 640, h: 700 },
+        sold: { x: 1250, r: 1830, labelY: 452, boxY: 520, boxH: 190 },
+        stats: { x: 120, y: 790, w: 1690, cols: 4, rowH: 118, gap: 26 },
+        footY: 1012,
     },
     '1:1': {
-        photo: { x: 400, y: 150, w: 700, h: 930 },
-        fade: { bottom: 240, left: 220 },
-        glow: { x: 800, y: 520, r: 600 },
-        text: { x: 72, y: 80, w: 580, h: 820 },
-        align: 'left',
-        valign: 'middle',
-        u: 0.82,
-        name: 112,
-        price: 124,
-        footerY: 1006,
-        ghost: { x: 790, y: 690, size: 420 },
+        k: 1,
+        headerY: 76,
+        col: { x: 92, top: 140, w: 560, wPhoto: 470 },
+        first: 50,
+        surname: 168,
+        price: 140,
+        ghost: { r: 1110, base: 520, size: 470, maxW: 640 },
+        glow: { x: 900, y: 220, r: 760 },
+        photo: { x: 500, y: 96, w: 520, h: 680 },
+        sold: { x: 540, r: 1040, labelY: 472, boxY: 534, boxH: 150 },
+        stats: { x: 64, y: 752, w: 952, cols: 2, rowH: 104, gap: 22 },
+        footY: 1030,
     },
     '9:16': {
-        photo: { x: 40, y: 110, w: 1000, h: 1000 },
-        fade: { bottom: 300 },
-        glow: { x: 540, y: 600, r: 720 },
-        text: { x: 70, y: 1040, w: 940, h: 740 },
-        align: 'center',
-        valign: 'bottom',
-        u: 1,
-        name: 150,
-        price: 170,
-        footerY: 1850,
-        ghost: { x: 540, y: 760, size: 520 },
+        k: 1.15,
+        headerY: 110,
+        col: { x: 92, top: 190, w: 900, wPhoto: 900 },
+        first: 66,
+        surname: 220,
+        price: 176,
+        ghost: { r: 1110, base: 1180, size: 620, maxW: 1000 },
+        glow: { x: 860, y: 860, r: 1000 },
+        photo: { x: 180, y: 700, w: 800, h: 840 },
+        sold: { x: 420, r: 1030, labelY: 1236, boxY: 1306, boxH: 180 },
+        stats: { x: 64, y: 1530, w: 952, cols: 2, rowH: 128, gap: 24 },
+        footY: 1858,
     },
 };
 
 // ---- render ------------------------------------------------------------------------
 
-export async function renderResultCard(d: CardData, ratio: CardRatio): Promise<Blob> {
+// Rendered cards, kept for this browser session: reopening a player's card (or revisiting one
+// from the results list) is instant. Bounded so a long auction can't eat memory.
+const rendered = new Map<string, Promise<Blob>>();
+const MAX_CACHED = 48;
+
+export function renderResultCard(d: CardData, ratio: CardRatio): Promise<Blob> {
+    const key = `${ratio}|${JSON.stringify(d)}`;
+    let p = rendered.get(key);
+    if (!p) {
+        p = draw(d, ratio);
+        rendered.set(key, p);
+        p.catch(() => rendered.delete(key));
+        while (rendered.size > MAX_CACHED) rendered.delete(rendered.keys().next().value!);
+    }
+    return p;
+}
+
+async function draw(d: CardData, ratio: CardRatio): Promise<Blob> {
     const [W, H] = CARD_SIZE[ratio];
     const L = LAYOUTS[ratio];
-    const [fonts, img, logo] = await Promise.all([loadFonts(), playerImage(d.name), loadImage('/images/cricmawa_logo.png')]);
+    const [f, img, logo] = await Promise.all([loadFonts(), playerImage(d.name), loadImage('/images/cricmawa_logo.png')]);
     const sold = d.status === 'sold' && Boolean(d.team);
     const team: TeamMeta | undefined = sold ? getTeam(d.team!) : undefined;
-    const accent = team?.accent ?? MUTED;
+    const S = styleFor(team);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -314,281 +329,388 @@ export async function renderResultCard(d: CardData, ratio: CardRatio): Promise<B
     const ctx = canvas.getContext('2d')!;
     ctx.textBaseline = 'alphabetic';
 
-    // Background + team glow
+    // 1. dark navy + one soft team glow (top-right) + faint dots in the lower corners
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, W, H);
-    const glowColor = team?.color ?? '#2b3038';
-    // bright brand colours (CSK yellow, SRH orange) would wash the card out at full strength
-    const k = sold ? (luminance(glowColor) > 0.45 ? 0.5 : 0.8) : 0.6;
-    const glow = ctx.createRadialGradient(L.glow.x, L.glow.y, 0, L.glow.x, L.glow.y, L.glow.r);
-    glow.addColorStop(0, hexA(glowColor, 0.85 * k));
-    glow.addColorStop(0.55, hexA(glowColor, 0.26 * k));
-    glow.addColorStop(1, hexA(team?.color ?? '#2b3038', 0));
-    ctx.fillStyle = glow;
+    const g = ctx.createRadialGradient(L.glow.x, L.glow.y, 0, L.glow.x, L.glow.y, L.glow.r);
+    g.addColorStop(0, rgba(S.glow, sold ? 0.42 : 0.3));
+    g.addColorStop(0.5, rgba(S.glow, sold ? 0.12 : 0.08));
+    g.addColorStop(1, rgba(S.glow, 0));
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
+    dots(ctx, W, H, L.k);
 
-    // Ghost word (team code / UNSOLD) behind the player
-    ctx.save();
-    ctx.font = `700 ${L.ghost.size}px ${fonts.display}`;
-    ctx.textAlign = 'center';
-    spacing(ctx, 0);
-    const ghost = sold ? team!.code : 'UNSOLD';
-    let gs = L.ghost.size;
-    const ghostMax = 2 * Math.min(L.ghost.x, W - L.ghost.x) * 0.94; // centred on x: keep both sides inside
-    while (gs > 80 && width(ctx, ghost) > ghostMax) {
-        gs -= 20;
-        ctx.font = `700 ${gs}px ${fonts.display}`;
-    }
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = hexA(sold ? team!.accent : '#ffffff', 0.2);
-    ctx.strokeText(ghost, L.ghost.x, L.ghost.y);
-    ctx.restore();
+    // 2. faded team code (UNSOLD when unsold)
+    ghost(ctx, sold ? team!.code : 'UNSOLD', L, S, f, Boolean(img));
 
-    // Player
-    drawPlayer(ctx, img, L.photo, L.fade, !sold);
+    // 3. player (photo layout)
+    if (img) player(ctx, img, L, sold);
 
-    // Text column readability over the photo (square layout overlaps)
-    if (ratio === '1:1') {
-        const g = ctx.createLinearGradient(L.text.x + L.text.w - 120, 0, L.text.x + L.text.w + 160, 0);
-        g.addColorStop(0, hexA(BG, 0.85));
-        g.addColorStop(1, hexA(BG, 0));
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, L.text.x + L.text.w + 160, H);
-    }
-
-    // ---- text block (measure, then draw) ----
-    const u = L.u;
-    const tx = L.align === 'center' ? L.text.x + L.text.w / 2 : L.text.x;
-    ctx.textAlign = L.align;
-
-    const kicker = ['IPL 2027 Auction', d.set].filter(Boolean).join('  ·  ').toUpperCase();
-    // Shrink the name until the whole block fits its box (long two-line names on 9:16 would
-    // otherwise run into the watermark). Fixed parts of the block are ~ (total - name) tall.
-    const FIXED = (30 + 28 + 64 + 26 + 18 + 34 + 44 + 4 + 34 + 30 + 8 + 30 + 60) * u + L.price * u * 0.86;
-    let fit = fitName(ctx, fonts.display, d.name.toUpperCase(), L.text.w, L.name);
-    for (let max = L.name - 10; max >= 50 && FIXED + fit.size * 0.92 * fit.lines.length > L.text.h; max -= 10) {
-        fit = fitName(ctx, fonts.display, d.name.toUpperCase(), L.text.w, max);
-    }
-    const nameLH = fit.size * 0.92;
-    const meta = [d.role ? ROLE[d.role] : null, d.os ? 'Overseas' : null, d.base ? `Base ${formatLakhs(d.base)}` : null]
-        .filter(Boolean)
-        .join('   ·   ')
-        .toUpperCase();
-    const priceText = sold ? formatLakhs(d.price) : d.base ? formatLakhs(d.base) : '—';
-
-    const blocks: { h: number; draw: (y: number) => void }[] = [];
-    const gap = (h: number) => blocks.push({ h: h * u, draw: () => {} });
-
-    // kicker
-    blocks.push({
-        h: 30 * u,
-        draw: (y) => {
-            fitLine(ctx, kicker, 600, 26 * u, fonts.body, 6 * u, L.text.w);
-            ctx.fillStyle = MUTED;
-            ctx.fillText(kicker, tx, y + 26 * u, L.text.w);
-            spacing(ctx, 0);
-        },
-    });
-    gap(28);
-    // stamp
-    blocks.push({
-        h: 64 * u,
-        draw: (y) => {
-            const label = sold ? 'SOLD' : 'UNSOLD';
-            ctx.font = `700 ${46 * u}px ${fonts.display}`;
-            spacing(ctx, 8 * u);
-            const tw = width(ctx, label) + 44 * u;
-            const x0 = L.align === 'center' ? tx - tw / 2 : tx;
-            rrect(ctx, x0, y, tw, 64 * u, 10 * u);
-            if (sold) {
-                ctx.fillStyle = team!.color;
-                ctx.fill();
-                ctx.lineWidth = 3 * u;
-                ctx.strokeStyle = hexA(team!.accent, 0.9);
-                ctx.stroke();
-                ctx.fillStyle = team!.fg;
-            } else {
-                ctx.lineWidth = 3 * u;
-                ctx.strokeStyle = MUTED;
-                ctx.stroke();
-                ctx.fillStyle = MUTED;
-            }
-            const save = ctx.textAlign;
-            ctx.textAlign = 'center';
-            // letter spacing adds trailing space: nudge right by half of it
-            ctx.fillText(label, x0 + tw / 2 + 4 * u, y + 49 * u);
-            ctx.textAlign = save;
-            spacing(ctx, 0);
-        },
-    });
-    gap(26);
-    // name
-    blocks.push({
-        h: nameLH * fit.lines.length,
-        draw: (y) => {
-            ctx.font = `700 ${fit.size}px ${fonts.display}`;
-            ctx.fillStyle = FG;
-            fit.lines.forEach((line, i) => ctx.fillText(line, tx, y + nameLH * (i + 1) - fit.size * 0.1));
-        },
-    });
-    if (meta) {
-        gap(18);
-        blocks.push({
-            h: 34 * u,
-            draw: (y) => {
-                fitLine(ctx, meta, 500, 28 * u, fonts.body, 3 * u, L.text.w);
-                ctx.fillStyle = MUTED;
-                ctx.fillText(meta, tx, y + 28 * u, L.text.w);
-                spacing(ctx, 0);
-            },
-        });
-    }
-    gap(44);
-    // divider
-    blocks.push({
-        h: 4 * u,
-        draw: (y) => {
-            const w = 120 * u;
-            ctx.fillStyle = sold ? accent : MUTED;
-            ctx.fillRect(L.align === 'center' ? tx - w / 2 : tx, y, w, 4 * u);
-        },
-    });
-    gap(34);
-    // price label + price
-    blocks.push({
-        h: 30 * u,
-        draw: (y) => {
-            ctx.font = `600 ${26 * u}px ${fonts.body}`;
-            spacing(ctx, 6 * u);
-            ctx.fillStyle = MUTED;
-            ctx.fillText(sold ? 'SOLD FOR' : 'BASE PRICE', tx, y + 26 * u);
-            spacing(ctx, 0);
-        },
-    });
-    gap(8);
-    blocks.push({
-        h: L.price * u * 0.86,
-        draw: (y) => {
-            ctx.font = `700 ${L.price * u}px ${fonts.display}`;
-            let ps = L.price * u;
-            while (ps > 40 && width(ctx, priceText) > L.text.w) {
-                ps -= 6;
-                ctx.font = `700 ${ps}px ${fonts.display}`;
-            }
-            ctx.fillStyle = sold ? GOLD : MUTED;
-            ctx.fillText(priceText, tx, y + L.price * u * 0.8);
-        },
-    });
-    gap(30);
-    // team row
-    blocks.push({
-        h: 60 * u,
-        draw: (y) => {
-            if (!sold) {
-                ctx.font = `500 ${32 * u}px ${fonts.body}`;
-                ctx.fillStyle = MUTED;
-                ctx.fillText('No team bid this time', tx, y + 42 * u);
-                return;
-            }
-            ctx.font = `700 ${34 * u}px ${fonts.display}`;
-            spacing(ctx, 2 * u);
-            const chipW = width(ctx, team!.code) + 30 * u;
-            ctx.font = `600 ${32 * u}px ${fonts.body}`;
-            spacing(ctx, 0);
-            const nameW = Math.min(width(ctx, team!.name), L.text.w - chipW - 20 * u);
-            const total = chipW + 20 * u + nameW;
-            const x0 = L.align === 'center' ? tx - total / 2 : tx;
-            rrect(ctx, x0, y + 4 * u, chipW, 52 * u, 8 * u);
-            ctx.fillStyle = team!.color;
-            ctx.fill();
-            const save = ctx.textAlign;
-            ctx.textAlign = 'center';
-            ctx.font = `700 ${34 * u}px ${fonts.display}`;
-            spacing(ctx, 2 * u);
-            ctx.fillStyle = team!.fg;
-            ctx.fillText(team!.code, x0 + chipW / 2 + u, y + 42 * u);
-            spacing(ctx, 0);
-            ctx.textAlign = 'left';
-            ctx.font = `600 ${32 * u}px ${fonts.body}`;
-            ctx.fillStyle = FG;
-            ctx.fillText(team!.name, x0 + chipW + 20 * u, y + 42 * u, nameW);
-            ctx.textAlign = save;
-        },
-    });
-
-    const total = blocks.reduce((s, b) => s + b.h, 0);
-    let y = L.valign === 'middle' ? L.text.y + Math.max(0, (L.text.h - total) / 2) : L.text.y + Math.max(0, L.text.h - total);
-    for (const b of blocks) {
-        b.draw(y);
-        y += b.h;
-    }
-
-    drawWatermark(ctx, W, L, logo, fonts);
+    // 4. header, name column, sold-to block, stats, footer
+    header(ctx, W, L, S, f, d);
+    nameColumn(ctx, d, L, S, f, sold, Boolean(img));
+    soldBlock(ctx, L, S, f, sold, team);
+    stats(ctx, d, L, S, f, sold);
+    footer(ctx, W, L, S, f, logo);
 
     return new Promise((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
     );
 }
 
-/** Bottom strip: Cricmawa logo + name + site, always present. */
-function drawWatermark(ctx: Ctx, W: number, L: Layout, logo: HTMLImageElement | null, fonts: Fonts) {
-    const u = L.u;
-    const size = 64 * u;
-    const host = location.host.replace(/^www\./, '');
-    ctx.font = `700 ${40 * u}px ${fonts.display}`;
-    spacing(ctx, 4 * u);
-    const brandW = width(ctx, 'CRICMAWA');
-    spacing(ctx, 0);
-    ctx.font = `500 ${24 * u}px ${fonts.body}`;
-    const hostW = width(ctx, host);
-    const total = (logo ? size + 18 * u : 0) + brandW + 22 * u + hostW;
-    const x0 = L.align === 'center' ? W / 2 - total / 2 : L.text.x;
-    const cy = L.footerY;
+function dots(ctx: Ctx, W: number, H: number, k: number) {
+    const step = 16 * k;
+    for (const [cx, cy] of [
+        [0, H],
+        [W, H],
+    ]) {
+        const R = Math.min(W, H) * 0.45;
+        for (let y = H - R; y < H; y += step)
+            for (let x = cx === 0 ? 0 : W - R; x < (cx === 0 ? R : W); x += step) {
+                const d = Math.hypot(x - cx, y - cy) / R;
+                if (d >= 1) continue;
+                ctx.fillStyle = `rgba(90,130,200,${0.16 * (1 - d)})`;
+                ctx.beginPath();
+                ctx.arc(x, y, 1.6 * k, 0, Math.PI * 2);
+                ctx.fill();
+            }
+    }
+}
 
-    // hairline above the strip
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fillRect(L.align === 'center' ? W / 2 - total / 2 : L.text.x, cy - size / 2 - 22 * u, total, 1.5);
+function ghost(ctx: Ctx, word: string, L: Layout, S: Style, f: Fonts, withPhoto: boolean) {
+    const { r, base, size, maxW } = L.ghost;
+    ctx.save();
+    fit(ctx, word, 400, f.head, size, maxW, 0, 80);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = rgba(S.glow, withPhoto ? 0.16 : 0.2);
+    ctx.fillText(word, r, base);
+    ctx.lineWidth = 2.5 * L.k;
+    ctx.strokeStyle = rgba(mix(S.glow, '#ffffff', 0.25), withPhoto ? 0.22 : 0.3);
+    ctx.strokeText(word, r, base);
+    ctx.restore();
+}
 
-    let x = x0;
+function player(ctx: Ctx, img: HTMLImageElement, L: Layout, sold: boolean) {
+    const b = L.photo;
+    // fill the box height (head near the header), centred on the box; only very wide
+    // photos are limited by width
+    let s = b.h / img.naturalHeight;
+    if (img.naturalWidth * s > b.w * 1.4) s = (b.w * 1.4) / img.naturalWidth;
+    const w = img.naturalWidth * s;
+    const h = img.naturalHeight * s;
+    const cw = Math.max(b.w, w);
+    const c = document.createElement('canvas');
+    c.width = Math.round(cw);
+    c.height = Math.round(b.h);
+    const o = c.getContext('2d')!;
+    if (!sold && 'filter' in o) o.filter = 'grayscale(1) contrast(1.05)';
+    o.drawImage(img, (cw - w) / 2, b.h - h, w, h);
+    o.filter = 'none';
+    // fade the bottom into the background, above the stats
+    o.globalCompositeOperation = 'destination-in';
+    const fade = o.createLinearGradient(0, b.h * 0.72, 0, b.h);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    o.fillStyle = fade;
+    o.fillRect(0, 0, cw, b.h);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 40 * L.k;
+    ctx.drawImage(c, b.x + b.w / 2 - cw / 2, b.y);
+    ctx.restore();
+}
+
+/** "──  IPL 2027 AUCTION  ·  LOT 001  ──" centred, slightly italic. */
+function header(ctx: Ctx, W: number, L: Layout, S: Style, f: Fonts, d: CardData) {
+    const k = L.k;
+    const text = ['IPL 2027 AUCTION', d.lot ? `LOT ${String(d.lot).padStart(3, '0')}` : null].filter(Boolean).join('   ·   ');
+    ctx.save();
+    const size = fit(ctx, text, 600, f.label, 30 * k, W * 0.62, 0.22);
+    const w = tw(ctx, text) - size * 0.22;
+    const y = L.headerY;
+    ctx.translate(W / 2, y);
+    ctx.transform(1, 0, Math.tan(rad(-10)), 1, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = WHITE;
+    ctx.fillText(text, size * 0.11, 0);
+    ctx.restore();
+    track(ctx, 0);
+    const gap = 34 * k;
+    const len = 70 * k;
+    ctx.fillStyle = S.accent;
+    ctx.fillRect(W / 2 - w / 2 - gap - len, y - size * 0.36, len, 3 * k);
+    ctx.fillRect(W / 2 + w / 2 + gap, y - size * 0.36, len, 3 * k);
+}
+
+function nameColumn(ctx: Ctx, d: CardData, L: Layout, S: Style, f: Fonts, sold: boolean, withPhoto: boolean) {
+    const k = L.k;
+    const { x, top } = L.col;
+    const w = withPhoto ? L.col.wPhoto : L.col.w;
+    const words = d.name.trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const surname = words.length > 1 ? words[words.length - 1] : (words[0] ?? '');
+    const given = words.length > 1 ? words.slice(0, -1).join(' ') : '';
+    ctx.textAlign = 'left';
+    let y = top;
+    const barTop = y;
+
+    if (given) {
+        const s = fit(ctx, given, 800, f.sans, L.first, w, 0.01);
+        y += s * 0.95;
+        ctx.fillStyle = WHITE;
+        ctx.fillText(given, x, y);
+        track(ctx, 0);
+        y += 8 * k;
+    }
+    const sS = fit(ctx, surname, 400, f.head, L.surname, w, 0.004);
+    y += sS * 0.9;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 18 * k;
+    ctx.fillStyle = WHITE;
+    ctx.fillText(surname, x - sS * 0.02, y);
+    ctx.restore();
+    track(ctx, 0);
+
+    // slanted accent bar beside the name
+    ctx.fillStyle = S.sec;
+    const barX = x - 40 * k;
+    const barH = y - barTop + 4 * k;
+    para(ctx, barX, barTop, 8 * k, barH, barH * 0.08);
+    ctx.fill();
+
+    // price in the team accent (soft vertical sheen), unit smaller
+    const money = sold ? formatLakhs(d.price) : d.base ? formatLakhs(d.base) : '—';
+    const [amount, unit] = splitMoney(money);
+    let pS = L.price;
+    const pw = (s: number) => {
+        ctx.font = `400 ${s}px ${f.head}`;
+        const a = tw(ctx, amount);
+        ctx.font = `400 ${s * 0.62}px ${f.head}`;
+        return a + (unit ? s * 0.12 + tw(ctx, unit) : 0);
+    };
+    while (pS > 40 && pw(pS) > w) pS -= 4;
+    y += 22 * k + pS * 0.92;
+    const col = sold ? S.accent : '#c9ced6';
+    const sheen = ctx.createLinearGradient(0, y - pS * 0.85, 0, y);
+    sheen.addColorStop(0, mix(col, '#ffffff', 0.25));
+    sheen.addColorStop(1, mix(col, '#000000', 0.12));
+    ctx.fillStyle = sheen;
+    ctx.font = `400 ${pS}px ${f.head}`;
+    ctx.fillText(amount, x, y);
+    const aw = tw(ctx, amount);
+    if (unit) {
+        ctx.font = `400 ${pS * 0.62}px ${f.head}`;
+        ctx.fillText(unit, x + aw + pS * 0.12, y);
+    }
+
+    // set chip (accent parallelogram, dark italic text)
+    const chip = (d.set ? d.set.replace(' · ', ' - ') : d.role ? ROLE[d.role] : 'IPL 2027 Auction').toUpperCase();
+    let cs = 28 * k;
+    ctx.font = `800 ${cs}px ${f.sans}`;
+    track(ctx, cs * 0.02);
+    while (cs > 14 && tw(ctx, chip) + cs * 2 > w) {
+        cs -= 1;
+        ctx.font = `800 ${cs}px ${f.sans}`;
+        track(ctx, cs * 0.02);
+    }
+    const ch = cs * 2;
+    const cw = tw(ctx, chip) + cs * 1.4;
+    const cy = y + 28 * k;
+    ctx.save();
+    ctx.shadowColor = rgba(S.accent, 0.35);
+    ctx.shadowBlur = 24 * k;
+    ctx.fillStyle = S.accent;
+    para(ctx, x - 6 * k, cy, cw, ch, ch * 0.3, 4 * k);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(x + cs * 0.75, cy + ch * 0.7);
+    ctx.transform(1, 0, Math.tan(rad(-10)), 1, 0, 0);
+    ctx.fillStyle = S.accentInk;
+    ctx.fillText(chip, 0, 0);
+    ctx.restore();
+    track(ctx, 0);
+}
+
+/** "SOLD TO" label + big team box (unsold: "NO BIDS" + UNSOLD box). */
+function soldBlock(ctx: Ctx, L: Layout, S: Style, f: Fonts, sold: boolean, team: TeamMeta | undefined) {
+    const k = L.k;
+    const { x, r, labelY, boxY, boxH } = L.sold;
+    const slant = boxH * 0.22;
+    const bw = r - x - slant;
+
+    // label
+    const label = sold ? 'SOLD TO' : 'NO BIDS';
+    const ls = 30 * k;
+    ctx.font = `800 ${ls}px ${f.sans}`;
+    track(ctx, ls * 0.12);
+    const lw = tw(ctx, label) + ls * 1.6;
+    const lh = ls * 1.75;
+    const lx = r - lw - slant * 0.9;
+    ctx.fillStyle = S.sec;
+    para(ctx, lx, labelY, lw, lh, lh * 0.3, 3 * k);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(lx + lh * 0.3 / 2 + ls * 0.8, labelY + lh * 0.7);
+    ctx.transform(1, 0, Math.tan(rad(-10)), 1, 0, 0);
+    ctx.fillStyle = S.secInk;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+    track(ctx, 0);
+
+    // box with a contrasting edge sliver on the left
+    ctx.save();
+    ctx.shadowColor = rgba(S.box, 0.45);
+    ctx.shadowBlur = 40 * k;
+    ctx.fillStyle = S.box;
+    para(ctx, x, boxY, bw, boxH, slant, 4 * k);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = S.sec;
+    para(ctx, x - 16 * k, boxY, 12 * k, boxH, slant, 2 * k);
+    ctx.fill();
+
+    // team name: one or two lines, heavy, centred in the box
+    const name = sold ? team!.name.toUpperCase() : 'UNSOLD';
+    const words = name.split(' ');
+    const half = Math.ceil(words.length / 2);
+    const lines = words.length > 2 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : words.length === 2 && sold ? [words.join(' ')] : [name];
+    const inner = bw - 70 * k;
+    const maxH = boxH * 0.8;
+    let s = Math.min(78 * k, maxH / (lines.length * 0.98));
+    const widest = () => Math.max(...lines.map((l) => tw(ctx, l)));
+    ctx.font = `900 ${s}px ${f.sans}`;
+    track(ctx, -s * 0.01);
+    while (s > 20 && widest() > inner) {
+        s -= 2;
+        ctx.font = `900 ${s}px ${f.sans}`;
+        track(ctx, -s * 0.01);
+    }
+    // two-word names that are too small on one line: split them
+    if (lines.length === 1 && words.length === 2 && s < 56 * k) {
+        lines.splice(0, 1, words[0], words[1]);
+        s = Math.min(78 * k, maxH / 1.96);
+        ctx.font = `900 ${s}px ${f.sans}`;
+        while (s > 20 && widest() > inner) {
+            s -= 2;
+            ctx.font = `900 ${s}px ${f.sans}`;
+        }
+    }
+    ctx.fillStyle = S.boxInk;
+    ctx.textAlign = 'center';
+    const cx = x + slant / 2 + bw / 2;
+    const lineH = s * 0.98;
+    const startY = boxY + boxH / 2 - (lineH * lines.length) / 2 + s * 0.8;
+    lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
+    track(ctx, 0);
+    ctx.textAlign = 'left';
+}
+
+function stats(ctx: Ctx, d: CardData, L: Layout, S: Style, f: Fonts, sold: boolean) {
+    const k = L.k;
+    const premium = sold && d.base && d.price ? d.price / d.base : 0;
+    const cells: { k: string; v: string; hot?: boolean }[] = [
+        { k: 'ROLE', v: d.role ? ROLE[d.role].toUpperCase() : '—' },
+        { k: 'BASE PRICE', v: d.base ? formatLakhs(d.base).toUpperCase() : '—' },
+        sold
+            ? { k: 'OVER BASE', v: premium >= 1.05 ? `${premium >= 10 ? Math.round(premium) : premium.toFixed(1).replace(/\.0$/, '')}× BASE` : 'AT BASE', hot: true }
+            : { k: 'STATUS', v: 'BACK TO POOL', hot: true },
+        { k: 'FROM', v: (d.country || (d.os ? 'Overseas' : 'India')).toUpperCase() },
+    ];
+    const { x, y, w, cols, rowH, gap } = L.stats;
+    const cw = (w - gap * (cols - 1)) / cols;
+    const slant = rowH * 0.12;
+    cells.forEach((c, i) => {
+        const tx0 = x + (i % cols) * (cw + gap);
+        const ty = y + Math.floor(i / cols) * (rowH + gap);
+        const tileW = cw - slant;
+        if (c.hot) {
+            ctx.save();
+            ctx.shadowColor = rgba(S.accent, 0.3);
+            ctx.shadowBlur = 24 * k;
+            ctx.fillStyle = S.accent;
+            para(ctx, tx0, ty, tileW, rowH, slant, 8 * k);
+            ctx.fill();
+            ctx.restore();
+        } else {
+            ctx.fillStyle = 'rgba(18,24,36,0.88)';
+            para(ctx, tx0, ty, tileW, rowH, slant, 8 * k);
+            ctx.fill();
+            ctx.lineWidth = 1.5 * k;
+            ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+            ctx.stroke();
+        }
+        // accent edge
+        ctx.fillStyle = c.hot ? S.sec : i % 2 ? S.sec : S.accent;
+        para(ctx, tx0 + 2 * k, ty, 10 * k, rowH, slant, 3 * k);
+        ctx.fill();
+
+        const tx = tx0 + slant + 40 * k;
+        ctx.textAlign = 'left';
+        ctx.font = `600 ${21 * k}px ${f.label}`;
+        track(ctx, 21 * k * 0.2);
+        ctx.fillStyle = c.hot ? rgba(S.accentInk === WHITE ? '#ffffff' : '#000000', 0.7) : MUTED;
+        ctx.fillText(c.k, tx, ty + rowH * 0.38);
+        fit(ctx, c.v, 800, f.sans, Math.min(rowH * 0.36, 44 * k), tileW - (tx - tx0) - 10 * k, 0, 14);
+        ctx.fillStyle = c.hot ? S.accentInk : WHITE;
+        ctx.fillText(c.v, tx, ty + rowH * 0.8);
+        track(ctx, 0);
+    });
+}
+
+/** Centred "── [logo] CRICMAWA ──". */
+function footer(ctx: Ctx, W: number, L: Layout, S: Style, f: Fonts, logo: HTMLImageElement | null) {
+    const k = L.k;
+    const y = L.footY;
+    const size = 34 * k;
+    ctx.font = `600 ${size}px ${f.label}`;
+    track(ctx, size * 0.2);
+    const cw = tw(ctx, 'CRIC');
+    const mw = tw(ctx, 'MAWA') - size * 0.2;
+    const logoS = logo ? 48 * k : 0;
+    const total = logoS + (logo ? 16 * k : 0) + cw + mw;
+    let x = W / 2 - total / 2;
     if (logo) {
         ctx.save();
         ctx.beginPath();
-        ctx.arc(x + size / 2, cy, size / 2, 0, Math.PI * 2);
+        ctx.arc(x + logoS / 2, y - size * 0.36, logoS / 2, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(logo, x, cy - size / 2, size, size);
+        ctx.drawImage(logo, x, y - size * 0.36 - logoS / 2, logoS, logoS);
         ctx.restore();
-        x += size + 18 * u;
+        x += logoS + 16 * k;
     }
     ctx.textAlign = 'left';
-    ctx.font = `700 ${40 * u}px ${fonts.display}`;
-    spacing(ctx, 4 * u);
-    ctx.fillStyle = FG;
-    ctx.fillText('CRIC', x, cy + 14 * u);
-    const cricW = width(ctx, 'CRIC');
-    ctx.fillStyle = GOLD;
-    ctx.fillText('MAWA', x + cricW, cy + 14 * u);
-    spacing(ctx, 0);
-    x += brandW + 22 * u;
-    ctx.font = `500 ${24 * u}px ${fonts.body}`;
-    ctx.fillStyle = MUTED;
-    ctx.fillText(host, x, cy + 10 * u);
+    ctx.fillStyle = WHITE;
+    ctx.fillText('CRIC', x, y);
+    ctx.fillStyle = BRAND_GOLD;
+    ctx.fillText('MAWA', x + cw, y);
+    track(ctx, 0);
+    const gap = 40 * k;
+    const len = Math.min(300 * k, W / 2 - total / 2 - gap - 60 * k);
+    ctx.fillStyle = rgba(S.accent, 0.75);
+    ctx.fillRect(W / 2 - total / 2 - gap - len, y - size * 0.36, len, 2 * k);
+    ctx.fillRect(W / 2 + total / 2 + gap, y - size * 0.36, len, 2 * k);
 }
 
-/** Relative luminance 0..1 of '#rrggbb'. */
-function luminance(hex: string) {
-    const n = parseInt(hex.replace('#', ''), 16);
-    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-        const x = v / 255;
-        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+// ---- share text -------------------------------------------------------------------
+
+const SOLD_EMOJI = ['🔥', '💰', '🚀', '💸', '🤑', '🏏', '⚡', '🎉', '👑', '💥', '🙌', '🤯', '🥳', '💪'];
+const UNSOLD_EMOJI = ['😶', '💔', '😬', '🙁', '🥶', '😮', '🫤', '👀', '😕', '🤐'];
+
+export function randomEmoji(status: 'sold' | 'unsold') {
+    const list = status === 'sold' ? SOLD_EMOJI : UNSOLD_EMOJI;
+    return list[Math.floor(Math.random() * list.length)];
 }
 
-/** '#rrggbb' + alpha -> rgba() */
-function hexA(hex: string, a: number) {
-    const h = hex.replace('#', '');
-    const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+/** "Bevon Jacobs SOLD to Chennai Super Kings for ₹4.25 Cr 🔥 #IPLAuction2027 #cricmawa" */
+export function shareText(d: CardData, emoji: string) {
+    const tags = '#IPLAuction2027 #cricmawa';
+    if (d.status === 'sold' && d.team) {
+        const team = getTeam(d.team)?.name ?? d.team;
+        return `${d.name} SOLD to ${team} for ${formatLakhs(d.price)} ${emoji} ${tags}`;
+    }
+    return `${d.name} goes UNSOLD${d.base ? ` (base ${formatLakhs(d.base)})` : ''} ${emoji} ${tags}`;
 }
 
 export function cardFileName(d: CardData, ratio: CardRatio) {

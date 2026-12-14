@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Copy, Download, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Shuffle, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/Skeletons';
-import { CARD_RATIOS, CARD_SIZE, cardFileName, renderResultCard, type CardData, type CardRatio } from '@/lib/resultCard';
+import { CARD_RATIOS, CARD_SIZE, cardFileName, randomEmoji, renderResultCard, shareText, type CardData, type CardRatio } from '@/lib/resultCard';
 
 interface Rendered {
     blob: Blob;
@@ -70,6 +70,36 @@ export default function ResultCardPanel({ data, onClose }: { data: CardData; onC
 
     const all = CARD_RATIOS.every((r) => cards[r]);
 
+    // Ready-to-post caption with a random emoji; editable, one tap to copy
+    const [caption, setCaption] = useState(() => {
+        const e = randomEmoji(data.status);
+        return { emoji: e, text: shareText(data, e) };
+    });
+    const [copied, setCopied] = useState(false);
+    const shuffle = () =>
+        setCaption((c) => {
+            let e = randomEmoji(data.status);
+            for (let i = 0; i < 5 && e === c.emoji; i++) e = randomEmoji(data.status);
+            // keep any edits the admin made: swap just the emoji if it's still there
+            return { emoji: e, text: c.text.includes(c.emoji) ? c.text.replace(c.emoji, e) : shareText(data, e) };
+        });
+    const copyText = async () => {
+        try {
+            await navigator.clipboard.writeText(caption.text);
+        } catch {
+            // older browsers / non-secure context: select-and-copy fallback
+            const t = document.createElement('textarea');
+            t.value = caption.text;
+            document.body.appendChild(t);
+            t.select();
+            document.execCommand('copy');
+            t.remove();
+        }
+        setCopied(true);
+        toast.success('Caption copied');
+        setTimeout(() => setCopied(false), 1500);
+    };
+
     const copy = async (r: Rendered) => {
         try {
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': r.blob })]);
@@ -117,16 +147,41 @@ export default function ResultCardPanel({ data, onClose }: { data: CardData; onC
                     </div>
                 </div>
                 {failed && <p className="text-xs text-destructive">Some cards failed: {failed}</p>}
-                <div className="flex gap-3 overflow-x-auto pb-1">
+                <div className="space-y-1.5">
+                    <label htmlFor="card-caption" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Caption
+                    </label>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                        <textarea
+                            id="card-caption"
+                            value={caption.text}
+                            onChange={(e) => setCaption((c) => ({ ...c, text: e.target.value }))}
+                            rows={2}
+                            className="min-h-[60px] w-full flex-1 resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        />
+                        <div className="flex gap-2 sm:flex-col">
+                            <Button size="sm" onClick={copyText} className="flex-1 sm:flex-none">
+                                {copied ? <Check /> : <Copy />}
+                                {copied ? 'Copied' : 'Copy text'}
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={shuffle} title="Different emoji" className="flex-1 sm:flex-none">
+                                <Shuffle />
+                                Emoji
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-3">
                     {CARD_RATIOS.map((ratio) => {
                         const [w, h] = CARD_SIZE[ratio];
                         const r = cards[ratio];
                         const file = r ? new File([r.blob], cardFileName(data, ratio), { type: 'image/png' }) : null;
                         return (
-                            <div key={ratio} className="shrink-0 space-y-1.5">
+                            // preview only: shrinks to the screen; the downloaded file is always full size
+                            <div key={ratio} className="space-y-1.5" style={{ width: `min(${Math.round((PREVIEW_H * w) / h)}px, 100%)` }}>
                                 <div
-                                    className="flex items-center justify-center overflow-hidden rounded-md border border-border bg-muted"
-                                    style={{ height: PREVIEW_H, width: (PREVIEW_H * w) / h }}
+                                    className="flex w-full items-center justify-center overflow-hidden rounded-md border border-border bg-muted"
+                                    style={{ aspectRatio: `${w} / ${h}` }}
                                 >
                                     {r ? (
                                         // eslint-disable-next-line @next/next/no-img-element
