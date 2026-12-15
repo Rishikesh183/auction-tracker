@@ -1,0 +1,327 @@
+/**
+ * CRICMAWA stadium theme — paste ALL into Embedded Chat → Theme → Custom CSS → Save.
+ *
+ * BEFORE PASTING (in the same Theme page):
+ * 1. Wallpaper → click none / Custom off · Visibility slider → 0%
+ * 2. Color slots: Background #0c0d10 · Header #12141a · Bubbles #1a1d24 · Text #ecedee · Accent #f2b33d
+ * 3. Click the sun → moon so DARK mode is on (sun = light, keeps the white canvas)
+ * 4. Save theme, then paste this CSS and Save again
+ */
+
+/* ========== FORCE DARK CANVAS (kills white + dotted wallpaper) ========== */
+html #chat-container,
+html #chat-container body,
+html.dark #chat-container,
+html #chat-container.dark {
+  background: #0c0d10 !important;
+  background-color: #0c0d10 !important;
+  background-image: none !important;
+  color: #ecedee !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+html #chat-container [class*='wall'],
+html #chat-container [class*='Wall'],
+html #chat-container [style*='background-image'],
+html #chat-container .chat-body,
+html #chat-container .messages,
+html #chat-container .message-list,
+html #chat-container .chat-scroll,
+html #chat-container .scroll-area,
+html #chat-container .room-body,
+html #chat-container main {
+  background: #0c0d10 !important;
+  background-color: #0c0d10 !important;
+  background-image:
+    radial-gradient(ellipse 90% 40% at 50% -10%, rgba(242, 179, 61, 0.09), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(242, 179, 61, 0.04), transparent 45%),
+    linear-gradient(180deg, #0e1014 0%, #0c0d10 40%, #0a0b0d 100%) !important;
+  color: #ecedee !important;
+}
+
+html #chat-container .chat-img,
+html #chat-container .avatar {
+  display: none !important;
+}
+
+/* ========== HEADER — broadcast bar ========== */
+html #chat-container .chat-top-bar {
+  background: linear-gradient(180deg, #1a160e 0%, #12141a 100%) !important;
+  border-bottom: 1px solid rgba(242, 179, 61, 0.22) !important;
+  box-shadow: 0 1px 0 rgba(242, 179, 61, 0.08) !important;
+  color: #ecedee !important;
+  backdrop-filter: blur(8px);
+}
+
+html #chat-container .chat-top-bar::before {
+  content: '' !important;
+  display: block !important;
+  height: 2px !important;
+  width: 100% !important;
+  background: linear-gradient(90deg, transparent, #f2b33d, transparent) !important;
+}
+
+html #chat-container .chat-top-bar * {
+  color: #ecedee !important;
+}
+
+/* ========== DATE CHIP ========== */
+html #chat-container [class*='date'],
+html #chat-container .day-divider,
+html #chat-container .date-separator {
+  background: rgba(242, 179, 61, 0.12) !important;
+  color: #f2b33d !important;
+  border: 1px solid rgba(242, 179, 61, 0.28) !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  padding: 4px 12px !important;
+}
+
+/* ========== BUBBLES — stacked name → text, no overlap ========== */
+html #chat-container .chat-body-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+  position: relative !important;
+  max-width: 82% !important;
+  min-width: 0 !important;
+  margin: 6px 12px !important;
+  padding: 8px 12px !important;
+  border-radius: 4px 12px 12px 12px !important;
+  background: linear-gradient(165deg, #1c2028 0%, #151820 100%) !important;
+  color: #ecedee !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-left: 3px solid rgba(242, 179, 61, 0.85) !important;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.32) !important;
+  line-height: 1.4 !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+  transition: transform 0.15s ease, border-color 0.15s ease !important;
+}
+
+html #chat-container .chat-body-wrap:hover {
+  border-color: rgba(242, 179, 61, 0.35) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Kill teal/highlight name chips + absolute overlays */
+html #chat-container .chat-username,
+html #chat-container .username,
+html #chat-container .chat-body-wrap .chat-username {
+  display: block !important;
+  position: static !important;
+  float: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  line-height: 1.25 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: lowercase !important;
+  color: #f2b33d !important;
+}
+
+html #chat-container .chat-body-wrap .chat-text,
+html #chat-container .chat-body-wrap .message-text,
+html #chat-container .chat-body-wrap .msg,
+html #chat-container .chat-body-wrap p {
+  display: block !important;
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  color: #ecedee !important;
+}
+
+/*
+ * Kill overlay buttons ON the bubble (delete / confirm / pin / edit).
+ * They sit on top of message text — hide completely. Moderate from Embedded Chat admin panel instead.
+ */
+html #chat-container .chat-body-wrap button,
+html #chat-container .chat-body-wrap [role='button'],
+html #chat-container .chat-body-wrap [class*='action'],
+html #chat-container .chat-body-wrap [class*='Action'],
+html #chat-container .chat-body-wrap [class*='toolbar'],
+html #chat-container .chat-body-wrap [class*='Toolbar'],
+html #chat-container .chat-body-wrap [class*='menu'],
+html #chat-container .chat-body-wrap [class*='Menu'],
+html #chat-container .chat-body-wrap [class*='icon-btn'],
+html #chat-container .chat-body-wrap [class*='msg-btn'],
+html #chat-container .chat-body-wrap [class*='controls'],
+html #chat-container .chat-body-wrap [class*='Controls'],
+html #chat-container .chat-body-wrap [class*='hover'],
+html #chat-container .chat-body-wrap a[title],
+html #chat-container .chat-body-wrap svg,
+html #chat-container .chat-body-wrap i.fa,
+html #chat-container .chat-body-wrap i[class*='icon'] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: absolute !important;
+  left: -9999px !important;
+}
+
+/* ========== YOUR MESSAGES — dark bubble + gold edge (not a yellow brick) ========== */
+html #chat-container .self .chat-body-wrap {
+  align-items: flex-end !important;
+  margin-left: auto !important;
+  border-radius: 14px 4px 14px 14px !important;
+  border: 1px solid rgba(242, 179, 61, 0.35) !important;
+  border-left: 1px solid rgba(242, 179, 61, 0.2) !important;
+  border-right: 3px solid #f2b33d !important;
+  background: linear-gradient(160deg, #1e222b 0%, #14171d 100%) !important;
+  color: #ecedee !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(242, 179, 61, 0.08) !important;
+}
+
+html #chat-container .self .chat-username,
+html #chat-container .self .chat-body-wrap .chat-username {
+  color: #f2b33d !important;
+  text-align: right !important;
+  width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  background: transparent !important;
+}
+
+html #chat-container .self .chat-body-wrap .chat-text,
+html #chat-container .self .chat-body-wrap .message-text,
+html #chat-container .self .chat-body-wrap .msg,
+html #chat-container .self .chat-body-wrap p,
+html #chat-container .self .chat-body-wrap span:not(.chat-username):not(.username):not(.timestamp):not(.time) {
+  color: #ecedee !important;
+  text-align: right !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+}
+
+/* Timestamp — one quiet line under the bubble (not stacked icon + text) */
+html #chat-container .timestamp,
+html #chat-container .time,
+html #chat-container [class*='ago'],
+html #chat-container [class*='Ago'],
+html #chat-container [class*='time-ago'],
+html #chat-container [class*='msg-time'],
+html #chat-container [class*='message-time'] {
+  display: inline-block !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0 !important;
+  width: max-content !important;
+  max-width: none !important;
+  min-width: 7.5rem !important;
+  margin: 2px 14px 8px auto !important;
+  padding: 0 !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow: visible !important;
+  text-align: right !important;
+  color: rgba(236, 237, 238, 0.4) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html #chat-container .timestamp *,
+html #chat-container .time *,
+html #chat-container [class*='ago'] *,
+html #chat-container [class*='time-ago'] * {
+  display: inline !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+}
+
+/* Hide clock circle button — keep only the “3 minutes ago” text */
+html #chat-container .timestamp svg,
+html #chat-container .timestamp button,
+html #chat-container .timestamp i,
+html #chat-container .time svg,
+html #chat-container .time button,
+html #chat-container [class*='ago'] svg,
+html #chat-container [class*='ago'] button,
+html #chat-container [class*='time'] > button,
+html #chat-container [class*='time'] > svg {
+  display: none !important;
+}
+
+html #chat-container .self ~ .timestamp,
+html #chat-container .self + .timestamp,
+html #chat-container .self + .time,
+html #chat-container .self ~ [class*='ago'] {
+  margin-left: auto !important;
+  margin-right: 14px !important;
+  justify-content: flex-end !important;
+  text-align: right !important;
+}
+
+/* ========== COMPOSER — can’t miss it ========== */
+html #chat-container .footer-container {
+  background: linear-gradient(0deg, #0a0b0d 0%, #12141a 100%) !important;
+  border-top: 1px solid rgba(242, 179, 61, 0.2) !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+html #chat-container .footer-container textarea,
+html #chat-container .footer-container input[type='text'],
+html #chat-container textarea,
+html #chat-container input[type='text'] {
+  background: #111317 !important;
+  color: #ecedee !important;
+  border: 1px solid rgba(242, 179, 61, 0.4) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  font-size: 14px !important;
+  box-shadow: inset 0 0 0 1px rgba(242, 179, 61, 0.08), 0 0 20px rgba(242, 179, 61, 0.06) !important;
+}
+
+html #chat-container .footer-container textarea:focus,
+html #chat-container .footer-container input[type='text']:focus,
+html #chat-container textarea:focus {
+  outline: none !important;
+  border-color: #f2b33d !important;
+  box-shadow: 0 0 0 3px rgba(242, 179, 61, 0.2) !important;
+}
+
+html #chat-container .footer-container button,
+html #chat-container button[type='submit'],
+html #chat-container .send-btn {
+  background: linear-gradient(145deg, #f6c14f, #f2b33d) !important;
+  color: #1a1305 !important;
+  font-weight: 800 !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(242, 179, 61, 0.35) !important;
+}
+
+/* Powered-by strip quieter */
+html #chat-container + *,
+html #chat-container [class*='powered'],
+html #chat-container .branding {
+  opacity: 0.45 !important;
+  font-size: 10px !important;
+}

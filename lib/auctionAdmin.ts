@@ -194,6 +194,8 @@ export async function setMeta(meta: LiveMeta) {
             state: meta.state,
             msg: meta.msg?.trim() || undefined,
             chat: Boolean(meta.chat),
+            // absent/true = Embedded Chat (default); false = Firebase chat on the public page
+            widget: meta.widget !== false,
             stream: meta.stream?.trim() || undefined,
             // 3 s is the default: store nothing
             slow: meta.slow && meta.slow > 3 ? Math.min(120, Math.round(meta.slow)) : undefined,

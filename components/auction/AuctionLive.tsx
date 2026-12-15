@@ -14,6 +14,7 @@ import { countdown, useNow } from '@/components/retention';
 import { firebaseConfigured } from '@/lib/firebase';
 import { useAuction } from '@/lib/useAuction';
 import ChatPanel from './ChatPanel';
+import LiveChatPanel, { DOCK_PAD, LiveChatFab, type MobileDock } from './LiveChatPanel';
 import { CurrentPlayer, LiveDot, ResultsList, TeamPurses } from './parts';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,14 @@ function ComingSoon() {
             <h1 className="mt-4 font-display text-5xl font-bold uppercase leading-none tracking-wide md:text-7xl">IPL 2027 Auction</h1>
             <p className="mt-3 mb-10 text-muted-foreground">16 December 2026 · every bid, live</p>
             <Countdown />
+            {/* Dev-only hint: missing NEXT_PUBLIC_FIREBASE_* → no live board / chat */}
+            {process.env.NODE_ENV === 'development' && (
+                <p className="mt-8 max-w-md rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-left text-xs text-destructive">
+                    Firebase env vars are missing in <code className="rounded bg-black/20 px-1">.env.local</code>. Add{' '}
+                    <code className="rounded bg-black/20 px-1">NEXT_PUBLIC_FIREBASE_*</code>, restart{' '}
+                    <code className="rounded bg-black/20 px-1">npm run dev</code>, then open chat on this page (not Home).
+                </p>
+            )}
             <p className="mt-10 text-sm text-muted-foreground">Meanwhile, see who each team kept and who is heading to the auction.</p>
             <div className="mt-4 flex gap-3">
                 <Button asChild>
@@ -166,13 +175,16 @@ function Board() {
     const [squadTeam, setSquadTeam] = useState('CSK');
 
     const { state, loaded, connected, error, trail } = useAuction();
-    // Chat open by default on wide screens only (on phones it would cover the board)
+    // Firebase chat: open by default on wide screens. Widget: closed → gold FAB (floating panel when open).
     const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
     const [chatPref, setChatOpen] = useState<boolean | null>(null);
-    const chatOpen = chatPref ?? wide;
-    const kb = useKeyboardInset(chatOpen && !wide);
+    const [dock, setDock] = useState<MobileDock>('half');
 
     const { current, meta, teams, results } = state;
+    /** Admin “Embedded Chat widget” switch — on by default; false = Firebase ChatPanel */
+    const useWidget = meta.widget !== false;
+    const chatOpen = chatPref ?? (useWidget ? false : wide);
+    const kb = useKeyboardInset(chatOpen && !wide);
     const [soundOn, setSoundOn] = useSoundPref();
     const [cardPid, setCardPid] = useState<string | null>(null);
     // a result reverted by the admin while its card is open: the popup just closes
@@ -207,7 +219,10 @@ function Board() {
             <div className="absolute inset-0 bg-linear-to-r from-background via-background/60 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-background to-transparent" />
         </div>
-        <div className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">
+        <div
+            className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8"
+            style={useWidget && chatOpen && !wide ? { paddingBottom: `calc(${DOCK_PAD[dock]} + 1rem)` } : undefined}
+        >
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>
                     <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
@@ -248,7 +263,8 @@ function Board() {
                         {soundOn ? <Volume2 /> : <VolumeX />}
                         {soundOn ? 'Sound on' : 'Sound off'}
                     </Button>
-                    {!chatOpen && (
+                    {/* Firebase chat: header button. Widget mode uses LiveChatFab instead. */}
+                    {!chatOpen && !useWidget && (
                         <Button size="sm" variant="outline" onClick={() => setChatOpen(true)}>
                             <MessageCircle />
                             Chat
@@ -269,7 +285,8 @@ function Board() {
                 </div>
             )}
 
-            <div className={chatOpen ? 'mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]' : 'mt-6'}>
+            {/* Firebase only: side column. Widget is a floating overlay (drag/resize) — not Firebase-like. */}
+            <div className={!useWidget && chatOpen ? 'mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]' : 'mt-6'}>
                 <div className="min-w-0 space-y-4">
                     <div role="tablist" className="flex gap-1 rounded-xl border border-border bg-card/80 p-1 backdrop-blur">
                         {(
@@ -336,7 +353,7 @@ function Board() {
                         </>
                     )}
                 </div>
-                {chatOpen && (
+                {chatOpen && !useWidget && (
                     <ChatPanel
                         open={chatOpen}
                         chatOn={meta.chat === true}
@@ -355,6 +372,27 @@ function Board() {
                     />
                 )}
             </div>
+            {/* Embedded Chat: floating overlay — desktop drag/resize, mobile peek→half→tall dock */}
+            {useWidget && (
+                <LiveChatPanel
+                    open={chatOpen}
+                    chatOn={meta.chat === true}
+                    dock={dock}
+                    onDockChange={setDock}
+                    onClose={() => setChatOpen(false)}
+                    style={
+                        !wide && kb.bottom
+                            ? {
+                                  bottom: kb.bottom,
+                                  maxHeight: kb.height
+                                      ? `min(78dvh, ${Math.round(kb.height - 8)}px)`
+                                      : undefined,
+                              }
+                            : undefined
+                    }
+                />
+            )}
+            {!chatOpen && useWidget && <LiveChatFab onClick={() => setChatOpen(true)} />}
             {cardResult && <ViewerCard result={cardResult} onClose={() => setCardPid(null)} />}
         </div>
         </div>

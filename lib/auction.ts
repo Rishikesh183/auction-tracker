@@ -73,6 +73,12 @@ export interface LiveMeta {
     state: ShowState;
     msg?: string | null;
     chat?: boolean;
+    /**
+     * Public chat provider for /auction-2027.
+     * true / absent = Embedded Chat widget (LiveChatPanel) — default
+     * false = Firebase ChatPanel
+     */
+    widget?: boolean;
     stream?: string | null;
     /** chat slow mode: seconds between one person's messages (absent = CHAT_COOLDOWN_MS) */
     slow?: number | null;
