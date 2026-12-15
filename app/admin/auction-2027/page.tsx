@@ -600,6 +600,20 @@ function ShowControls({ meta }: { meta: LiveMeta }) {
                     Chat open
                     <span className="text-xs text-muted-foreground">(close it instantly if spam starts)</span>
                 </label>
+                <label className="flex items-start gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={meta.widget !== false}
+                        onChange={(e) => save({ widget: e.target.checked })}
+                        className="mt-0.5 h-4 w-4"
+                    />
+                    <span>
+                        <span className="font-medium">Embedded Chat widget</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                            On by default = public page uses Embedded Chat. Off = Firebase chat. Admin console always stays on Firebase.
+                        </span>
+                    </span>
+                </label>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span>Chat speed</span>
                     <div className="flex gap-1" role="radiogroup" aria-label="Chat slow mode">

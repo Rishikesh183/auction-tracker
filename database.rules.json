@@ -107,14 +107,17 @@
         "chat": {
           ".validate": "newData.isBoolean()"
         },
+        "widget": {
+          ".validate": "newData.isBoolean()"
+        },
         "stream": {
           ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://')"
         },
-        "$other": {
-          ".validate": false
-        },
         "slow": {
           ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 120"
+        },
+        "$other": {
+          ".validate": false
         }
       },
       "$other": {

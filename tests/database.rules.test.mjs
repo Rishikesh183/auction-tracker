@@ -90,6 +90,8 @@ await t('user write bans denied', assertFails(u1.ref('bans/u2').set(true)));
 await t('admin ban u4', assertSucceeds(admin.ref('bans/u4').set(true)));
 await t('banned denied', assertFails(send(u4, 'u4', 'm4')));
 // slow mode: admin raises the per-user gap to 5 s
+await t('admin widget chat flag', assertSucceeds(admin.ref('live/meta/widget').set(true)));
+await t('widget must be boolean', assertFails(admin.ref('live/meta/widget').set('yes')));
 await t('admin slow mode 5 s', assertSucceeds(admin.ref('live/meta/slow').set(5)));
 await t('slow mode out of range denied', assertFails(admin.ref('live/meta/slow').set(1)));
 await sleep(3100);
