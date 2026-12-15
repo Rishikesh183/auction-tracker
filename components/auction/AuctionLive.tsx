@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ExternalLink, ImageDown, MessageCircle, Radio, Shirt, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, CalendarDays, ExternalLink, ImageDown, MessageCircle, Radio, Shirt, Users, Volume2, VolumeX } from 'lucide-react';
 import { useResultSounds, useSoundPref } from '@/lib/auctionSound';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { AUCTION_2027_AT } from '@/lib/teams';
+import { formatLakhs, type LiveResult } from '@/lib/auction';
 import { countdown, useNow } from '@/components/retention';
 import { firebaseConfigured } from '@/lib/firebase';
 import { useAuction } from '@/lib/useAuction';
@@ -109,6 +110,37 @@ function useKeyboardInset(active: boolean) {
     return inset;
 }
 
+/** Sold / unsold / money spent so far, above the tabs. */
+function Stats({ results }: { results: Record<string, LiveResult> }) {
+    let sold = 0;
+    let unsold = 0;
+    let spent = 0;
+    let top = 0;
+    for (const r of Object.values(results)) {
+        if (r.status === 'sold') {
+            sold++;
+            spent += r.price ?? 0;
+            top = Math.max(top, r.price ?? 0);
+        } else if (r.status === 'unsold') unsold++;
+    }
+    const items = [
+        { label: 'Sold', value: String(sold), tone: 'text-success' },
+        { label: 'Unsold', value: String(unsold), tone: 'text-destructive' },
+        { label: 'Spent', value: formatLakhs(spent), tone: 'text-primary' },
+        { label: 'Top buy', value: top ? formatLakhs(top) : '—', tone: 'text-foreground' },
+    ];
+    return (
+        <div className="mt-4 grid grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card/80 backdrop-blur">
+            {items.map((s) => (
+                <div key={s.label} className="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
+                    <p className="truncate text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+                    <p className={cn('truncate font-display text-xl font-bold tabular-nums sm:text-3xl', s.tone)}>{s.value}</p>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 function Board() {
     const hash = useSyncExternalStore(subscribeHash, readHash, () => '');
     const tab: Tab = hash === '#players' ? 'players' : hash === '#squads' ? 'squads' : 'live';
@@ -148,16 +180,31 @@ function Board() {
               : 'Starts soon';
 
     return (
-        <div className="mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">
+        <div className="relative">
+        <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[360px]" />
+        <div className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">16 December 2026</p>
-                    <h1 className="font-display text-4xl font-bold uppercase tracking-wide md:text-6xl">
-                        IPL 2027 Auction <span className="text-primary">Live</span>
+                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
+                        <CalendarDays className="h-3.5 w-3.5" />
+                        16 December 2026
+                        <span className="opacity-50">·</span>
+                        <span className="normal-case tracking-normal">Live bid by bid</span>
+                    </p>
+                    <h1 className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-4xl font-bold uppercase tracking-wide md:text-6xl">
+                        IPL 2027 Auction
+                        {connected && meta.state === 'live' ? (
+                            <span className="inline-flex -skew-x-6 items-center gap-1.5 rounded-md bg-destructive px-2.5 py-0.5 text-2xl text-white md:text-4xl">
+                                <Radio className="h-5 w-5 md:h-7 md:w-7" />
+                                Live
+                            </span>
+                        ) : (
+                            <span className="text-primary">Live</span>
+                        )}
                     </h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <LiveDot on={connected && meta.state === 'live'} label={statusLabel} />
+                    {!(connected && meta.state === 'live') && <LiveDot on={false} label={statusLabel} />}
                     {meta.stream && (
                         <Button asChild size="sm" variant="destructive">
                             <a href={meta.stream} target="_blank" rel="noopener noreferrer">
@@ -188,6 +235,8 @@ function Board() {
             {meta.msg && <div className="mt-4 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium">{meta.msg}</div>}
             {error && !loaded && <p className="mt-4 text-sm text-destructive">Could not connect: {error}</p>}
 
+            {started && <Stats results={results} />}
+
             {loaded && !started && (
                 <div className="mt-6 space-y-3 text-center">
                     <p className="text-sm text-muted-foreground">The auction hasn&apos;t started yet. Keep this page open: it updates by itself.</p>
@@ -197,7 +246,7 @@ function Board() {
 
             <div className={chatOpen ? 'mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]' : 'mt-6'}>
                 <div className="min-w-0 space-y-4">
-                    <div role="tablist" className="flex gap-1 rounded-lg border border-border bg-card p-1">
+                    <div role="tablist" className="flex gap-1 rounded-xl border border-border bg-card/80 p-1 backdrop-blur">
                         {(
                             [
                                 ['live', 'Live', Radio],
@@ -211,7 +260,7 @@ function Board() {
                                 aria-selected={tab === t}
                                 onClick={() => showTab(t)}
                                 className={cn(
-                                    'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors',
+                                    'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold transition-colors sm:gap-2 sm:px-3',
                                     tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 )}
                             >
@@ -227,6 +276,16 @@ function Board() {
                     ) : (
                         <>
                             {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
+                            <div className="flex items-center justify-between pt-1">
+                                <h2 className="text-lg font-bold">Team purses</h2>
+                                <button
+                                    onClick={() => showTab('squads')}
+                                    className="flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                                >
+                                    View squads
+                                    <ArrowRight className="h-4 w-4" />
+                                </button>
+                            </div>
                             <TeamPurses
                                 teams={teams}
                                 active={current?.status === 'bidding' ? current.team : null}
@@ -272,6 +331,7 @@ function Board() {
                 )}
             </div>
             {cardResult && <ViewerCard result={cardResult} onClose={() => setCardPid(null)} />}
+        </div>
         </div>
     );
 }

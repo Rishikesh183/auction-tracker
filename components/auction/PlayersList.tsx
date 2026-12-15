@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 type StatusFilter = 'all' | 'upcoming' | 'sold' | 'unsold';
 
 const chip = (on: boolean) =>
-    cn('rounded-md px-2.5 py-1 text-xs font-semibold transition-colors', on ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground');
+    cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground');
 
 /**
  * Every player on the official auction list, with live status (up now / sold / unsold).

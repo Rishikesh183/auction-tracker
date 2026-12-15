@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Globe2 } from 'lucide-react';
+import { Gavel, Globe2, Users } from 'lucide-react';
 import { Spinner } from '@/components/Skeletons';
 import PlayerAvatar, { photoKeyForName } from '@/components/PlayerAvatar';
 import { PlayerRow } from '@/components/retention';
@@ -70,78 +70,101 @@ export default function SquadsView({
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Team">
-                {TEAMS.map((x) => (
-                    <button
-                        key={x.code}
-                        role="tab"
-                        aria-selected={x.code === t.code}
-                        onClick={() => onTeam(x.code)}
-                        className={cn(
-                            'rounded-md px-2.5 py-1.5 text-xs font-bold tracking-wide transition',
-                            x.code === t.code ? 'ring-2 ring-white ring-offset-2 ring-offset-background' : 'opacity-60 hover:opacity-100'
-                        )}
-                        style={{ background: x.color, color: x.fg }}
-                    >
-                        {x.code}
-                        <span className="ml-1.5 font-semibold tabular-nums opacity-80">{countFor(x.code) ?? ''}</span>
-                    </button>
-                ))}
+            <div className="scroll-thin flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="Team">
+                {TEAMS.map((x) => {
+                    const on = x.code === t.code;
+                    return (
+                        <button
+                            key={x.code}
+                            role="tab"
+                            aria-selected={on}
+                            onClick={() => onTeam(x.code)}
+                            className={cn(
+                                'shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-bold tracking-wide transition',
+                                on ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : 'opacity-70 hover:opacity-100'
+                            )}
+                            style={
+                                on
+                                    ? { background: x.color, color: x.fg, borderColor: x.color }
+                                    : { background: `color-mix(in oklab, ${x.color} 22%, var(--color-card))`, color: 'var(--color-foreground)', borderColor: `color-mix(in oklab, ${x.accent} 40%, transparent)` }
+                            }
+                        >
+                            {x.code}
+                            <span className="ml-1.5 font-semibold tabular-nums opacity-80">{countFor(x.code) ?? ''}</span>
+                        </button>
+                    );
+                })}
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="flex flex-wrap items-end gap-x-6 gap-y-2 p-4" style={{ background: `linear-gradient(90deg, ${t.color}40, transparent 70%)`, boxShadow: `inset 4px 0 0 ${t.accent}` }}>
-                    <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">IPL 2027 squad</p>
-                        <h2 className="font-display text-2xl font-bold uppercase tracking-wide md:text-3xl">{t.name}</h2>
+            <div
+                className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:p-5"
+                style={{
+                    borderColor: `color-mix(in oklab, ${t.accent} 45%, transparent)`,
+                    background: `linear-gradient(100deg, color-mix(in oklab, ${t.color} 55%, var(--color-card)), var(--color-card) 75%)`,
+                }}
+            >
+                <div className="relative flex min-w-0 items-center gap-3 md:gap-4">
+                    <span
+                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold shadow-lg ring-2 ring-white/15 md:h-16 md:w-16 md:text-xl"
+                        style={{ background: t.color, color: t.fg }}
+                    >
+                        {t.code}
+                    </span>
+                    <div className="min-w-0">
+                        <h2 className="font-display text-2xl font-bold uppercase leading-none tracking-wide md:text-4xl">{t.name}</h2>
+                        <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground/60">IPL 2027 squad</p>
                     </div>
+                </div>
+                <div className="relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-3 sm:flex sm:border-0 sm:pt-0">
                     <Stat label="Players" value={`${size}/${SQUAD_LIMIT}`} warn={size >= SQUAD_LIMIT} />
                     <Stat label="Overseas" value={`${os}/${OVERSEAS_LIMIT}`} warn={os >= OVERSEAS_LIMIT} />
                     <Stat label="Purse left" value={live ? formatLakhs(live.purse) : '—'} />
                 </div>
+            </div>
 
-                <div className="grid gap-px bg-border md:grid-cols-2">
-                    <section className="bg-card p-2">
-                        <Heading label="Bought at auction" count={buys.length} extra={buys.length ? `spent ${formatLakhs(spent)}` : undefined} />
-                        {buys.length === 0 ? (
-                            <p className="px-2 py-6 text-center text-sm text-muted-foreground">No buys yet.</p>
-                        ) : (
-                            <ul>
-                                {buys.map((b) => (
-                                    <li key={b.pid} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm">
-                                        <PlayerAvatar photoKey={photoKeyForName(b.name)} name={b.name} className="h-7 w-7" />
-                                        <span className="min-w-0 flex-1 truncate">
+            <div className="grid items-start gap-3 md:grid-cols-2">
+                <section className="rounded-2xl border border-border bg-card p-2">
+                    <Heading icon={<Gavel className="h-4 w-4" />} label="Bought at auction" count={buys.length} extra={buys.length ? `spent ${formatLakhs(spent)}` : undefined} />
+                    {buys.length === 0 ? (
+                        <p className="px-2 py-6 text-center text-sm text-muted-foreground">No buys yet.</p>
+                    ) : (
+                        <ul>
+                            {buys.map((b) => (
+                                <li key={b.pid} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm">
+                                    <PlayerAvatar photoKey={photoKeyForName(b.name)} name={b.name} className="h-8 w-8" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate font-medium">
                                             {b.name}
                                             {b.os && <Globe2 className="ml-1 inline h-3 w-3 text-[#93c5fd]" aria-label="Overseas" />}
                                         </span>
-                                        <span className="shrink-0 text-[10px] text-muted-foreground">{roleLabel(b.role) ?? ''}</span>
-                                        <span className="w-16 shrink-0 text-right font-semibold tabular-nums text-primary">{formatLakhs(b.price)}</span>
-                                    </li>
+                                        <span className="block text-[11px] text-muted-foreground">{roleLabel(b.role) ?? ''}</span>
+                                    </span>
+                                    <span className="shrink-0 text-right font-display text-base font-bold tabular-nums text-primary">{formatLakhs(b.price)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+                <section className="rounded-2xl border border-border bg-card p-2">
+                    <Heading icon={<Users className="h-4 w-4" />} label="Retained" count={kept.length} />
+                    {retained ? (
+                        kept.length ? (
+                            <ul>
+                                {kept.map((p) => (
+                                    <PlayerRow key={p.id} p={p} />
                                 ))}
                             </ul>
-                        )}
-                    </section>
-                    <section className="bg-card p-2">
-                        <Heading label="Retained" count={kept.length} />
-                        {retained ? (
-                            kept.length ? (
-                                <ul>
-                                    {kept.map((p) => (
-                                        <PlayerRow key={p.id} p={p} />
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="px-2 py-6 text-center text-sm text-muted-foreground">No retained players.</p>
-                            )
-                        ) : failed ? (
-                            <p className="px-2 py-6 text-center text-sm text-muted-foreground">Could not load retentions. Refresh to try again.</p>
                         ) : (
-                            <div className="flex justify-center py-6">
-                                <Spinner />
-                            </div>
-                        )}
-                    </section>
-                </div>
+                            <p className="px-2 py-6 text-center text-sm text-muted-foreground">No retained players.</p>
+                        )
+                    ) : failed ? (
+                        <p className="px-2 py-6 text-center text-sm text-muted-foreground">Could not load retentions. Refresh to try again.</p>
+                    ) : (
+                        <div className="flex justify-center py-6">
+                            <Spinner />
+                        </div>
+                    )}
+                </section>
             </div>
         </div>
     );
@@ -149,19 +172,20 @@ export default function SquadsView({
 
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
     return (
-        <div className="text-right">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
-            <p className={cn('font-display text-xl font-bold tabular-nums', warn && 'text-destructive')}>{value}</p>
+        <div className="px-3 first:pl-0 last:pr-0 sm:text-right md:px-5">
+            <p className="text-[10px] uppercase tracking-wider text-foreground/60">{label}</p>
+            <p className={cn('font-display text-xl font-bold tabular-nums md:text-2xl', warn && 'text-destructive')}>{value}</p>
         </div>
     );
 }
 
-function Heading({ label, count, extra }: { label: string; count: number; extra?: string }) {
+function Heading({ icon, label, count, extra }: { icon: React.ReactNode; label: string; count: number; extra?: string }) {
     return (
-        <div className="flex items-center gap-2 px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+        <div className="flex items-center gap-2 border-b border-border px-2 pb-2.5 pt-1.5 text-sm font-semibold">
+            <span className="text-destructive">{icon}</span>
             {label}
-            <span className="tabular-nums">{count}</span>
-            {extra && <span className="ml-auto normal-case tracking-normal">{extra}</span>}
+            <span className="tabular-nums text-muted-foreground">{count}</span>
+            {extra && <span className="ml-auto text-xs font-normal text-muted-foreground">{extra}</span>}
         </div>
     );
 }

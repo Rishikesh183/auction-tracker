@@ -5,9 +5,11 @@ import "./globals.css";
 import Footer from "@/components/Footer";
 import SiteHeader from "@/components/SiteHeader";
 import FollowUs from "@/components/FollowUs";
+import MobileTabBar from "@/components/MobileTabBar";
 import { JsonLd } from "@/components/seo";
 import { KEYWORDS, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { SOCIAL_LINKS } from "@/lib/socialLinks";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -70,7 +72,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-IN">
+    // suppressHydrationWarning: the pre-paint script may set data-theme on <html>
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         className={`${inter.variable} ${barlow.variable} flex min-h-screen flex-col antialiased`}
       >
@@ -96,6 +102,7 @@ export default function RootLayout({
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <Footer />
+        <MobileTabBar />
         <FollowUs />
       </body>
     </html>
