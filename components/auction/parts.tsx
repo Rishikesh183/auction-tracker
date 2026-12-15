@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Globe2 } from 'lucide-react';
+import { ArrowDownUp, Gavel, Globe2 } from 'lucide-react';
 import { TEAMS, getTeam, OVERSEAS_LIMIT, SQUAD_LIMIT } from '@/lib/teams';
 import { ROLES, formatLakhs, sortedResults, type LiveCurrent, type LiveResult, type LiveTeam } from '@/lib/auction';
 import type { BidStep } from '@/lib/useAuction';
@@ -37,13 +37,19 @@ export function LiveDot({ on, label }: { on: boolean; label: string }) {
     );
 }
 
+/** Mix a colour (hex or var()) with transparent: for tints that work with any accent. */
+const tint = (c: string, pct: number) => `color-mix(in oklab, ${c} ${pct}%, transparent)`;
+
 /** The player under the hammer: big, readable from across the room. */
 export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidStep[] }) {
     if (!c) {
         return (
-            <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-border bg-card p-8 text-center">
-                <div>
-                    <p className="font-display text-2xl font-bold uppercase tracking-wide">Waiting for the next player</p>
+            <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center">
+                <div className="flex flex-col items-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <Gavel className="h-6 w-6" />
+                    </span>
+                    <p className="mt-3 font-display text-2xl font-bold uppercase tracking-wide">Waiting for the next player</p>
                     <p className="mt-1 text-sm text-muted-foreground">Bids appear here the moment they happen.</p>
                 </div>
             </div>
@@ -52,55 +58,81 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
     const team = c.team ? getTeam(c.team) : undefined;
     const role = roleLabel(c.role);
     const done = c.status !== 'bidding';
+    // sold: the buyer's colour; bidding: the live red; unsold: grey
+    const accent = c.status === 'unsold' ? '#8b919a' : (team?.accent ?? 'var(--color-destructive)');
 
     return (
         <div
-            className="relative overflow-hidden rounded-xl border border-border bg-card"
-            style={team ? { boxShadow: `inset 4px 0 0 ${team.accent}` } : undefined}
+            className="relative overflow-hidden rounded-2xl border bg-card"
+            style={{
+                borderColor: tint(accent, 35),
+                backgroundImage: `linear-gradient(105deg, ${tint(accent, 16)}, transparent 50%)`,
+                boxShadow: `inset 4px 0 0 ${accent}, 0 24px 60px -36px ${accent}`,
+            }}
         >
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center md:p-6">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 md:p-6">
                 <PlayerAvatar
                     photoKey={photoKeyForName(c.name)}
                     name={c.name}
-                    className="h-28 w-28 self-center rounded-xl sm:h-36 sm:w-36 sm:self-auto"
+                    className="h-24 w-24 rounded-xl sm:h-36 sm:w-36"
                 />
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 self-center">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {!done && (
+                            <span className="inline-flex items-center gap-1 rounded bg-destructive px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+                                Live
+                            </span>
+                        )}
                         {c.set && (
-                            <span className="rounded bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                            <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                                 {c.set}
                             </span>
                         )}
-                        {role && <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{role}</span>}
                         {c.os && <OverseasTag />}
                     </div>
-                    <h2 className="mt-1 font-display text-4xl font-bold uppercase leading-none tracking-wide md:text-5xl">{c.name}</h2>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <h2 className="mt-1.5 break-words font-display text-3xl font-bold uppercase leading-[0.95] tracking-wide sm:text-4xl md:text-5xl">
+                        {c.name}
+                    </h2>
+                    {role && <p className="mt-1 text-sm text-muted-foreground">{role}</p>}
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Base price <span className="font-semibold text-foreground">{formatLakhs(c.base)}</span>
                     </p>
                 </div>
-                <div className="sm:text-right">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                        {c.status === 'sold' ? 'Sold for' : c.n > 0 ? 'Current bid' : 'Opening at'}
-                    </p>
-                    <p key={c.bid} className="animate-stamp font-display text-5xl font-bold tabular-nums leading-none text-primary md:text-6xl">
-                        {c.status === 'unsold' ? '—' : formatLakhs(c.n > 0 ? c.bid : c.base)}
-                    </p>
-                    <div className="mt-2 flex items-center gap-2 sm:justify-end">
-                        {team ? (
-                            <>
-                                <TeamChip code={team.code} className="text-sm" />
-                                <span className="text-sm text-muted-foreground">{team.name}</span>
-                            </>
-                        ) : (
-                            !done && <span className="text-sm text-muted-foreground">No bids yet</span>
-                        )}
+                <div className="col-span-2 flex items-end justify-between gap-3 border-t border-border/70 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:justify-center sm:gap-1 sm:border-0 sm:pt-0 sm:text-right">
+                    {done ? (
+                        <span
+                            key={c.status + c.at}
+                            className="animate-stamp inline-block -rotate-6 rounded-md border-2 px-2.5 py-0.5 font-display text-xl font-bold uppercase tracking-widest md:text-2xl"
+                            style={{ borderColor: accent, color: accent, background: tint('var(--color-background)', 70) }}
+                        >
+                            {c.status === 'sold' ? `Sold${team ? ` · ${team.code}` : ''}` : 'Unsold'}
+                        </span>
+                    ) : (
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                            {c.n > 0 ? 'Current bid' : 'Opening at'}
+                        </span>
+                    )}
+                    <div className="text-right">
+                        <p key={c.bid} className="animate-stamp font-display text-5xl font-bold tabular-nums leading-none text-primary md:text-6xl">
+                            {c.status === 'unsold' ? '—' : formatLakhs(c.n > 0 ? c.bid : c.base)}
+                        </p>
+                        <div className="mt-2 flex items-center justify-end gap-2">
+                            {team ? (
+                                <>
+                                    <TeamChip code={team.code} className="text-sm" />
+                                    <span className="hidden text-sm text-muted-foreground min-[400px]:inline">{team.name}</span>
+                                </>
+                            ) : (
+                                !done && <span className="text-sm text-muted-foreground">No bids yet</span>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
 
             {trail.length > 1 && c.status === 'bidding' && (
-                <div className="flex gap-1.5 overflow-x-auto border-t border-border px-5 py-2.5 text-xs md:px-6">
+                <div className="flex gap-1.5 overflow-x-auto border-t border-border/70 px-4 py-2.5 text-xs md:px-6">
                     {trail.slice(-8).map((s, i, arr) => (
                         <span
                             key={`${s.bid}-${i}`}
@@ -112,20 +144,6 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
                     ))}
                 </div>
             )}
-
-            {done && (
-                <div
-                    key={c.status + c.at}
-                    className="animate-stamp absolute right-4 top-4 rotate-[-6deg] rounded-md border-2 px-3 py-1 font-display text-2xl font-bold uppercase tracking-widest md:text-3xl"
-                    style={
-                        c.status === 'sold'
-                            ? { borderColor: team?.accent ?? '#2fbf71', color: team?.accent ?? '#2fbf71', background: 'rgba(10,11,13,0.85)' }
-                            : { borderColor: '#8b919a', color: '#8b919a', background: 'rgba(10,11,13,0.85)' }
-                    }
-                >
-                    {c.status === 'sold' ? `Sold${team ? ` · ${team.code}` : ''}` : 'Unsold'}
-                </div>
-            )}
         </div>
     );
 }
@@ -134,30 +152,43 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
 export function TeamPurses({ teams, active, onPick }: { teams: Record<string, LiveTeam>; active?: string | null; onPick?: (code: string) => void }) {
     const seeded = Object.keys(teams).length > 0;
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {TEAMS.map((t) => {
                 const s = teams[t.code];
                 const Box = onPick ? 'button' : 'div';
+                const bidding = active === t.code;
                 return (
                     <Box
                         key={t.code}
                         {...(onPick ? { type: 'button' as const, onClick: () => onPick(t.code), title: `See the ${t.name} squad` } : {})}
                         className={cn(
-                            'rounded-lg border bg-card p-2.5 text-left transition-colors',
-                            active === t.code ? 'border-primary' : 'border-border',
+                            'relative min-w-0 overflow-hidden rounded-xl border bg-card p-1.5 text-left transition-colors sm:p-2.5',
+                            bidding ? 'border-primary ring-1 ring-primary' : 'border-border',
                             onPick && 'hover:border-muted-foreground/60'
                         )}
-                        style={{ boxShadow: `inset 0 3px 0 ${t.accent}` }}
+                        style={{
+                            borderTopColor: t.accent,
+                            borderTopWidth: 2,
+                            backgroundImage: `linear-gradient(180deg, ${tint(t.accent, 14)}, transparent 70%)`,
+                        }}
                     >
-                        <div className="flex items-center justify-between">
-                            <TeamChip code={t.code} />
-                            {active === t.code && <span className="text-[10px] font-bold uppercase text-primary">Bidding</span>}
+                        <div className="flex items-center justify-between gap-1">
+                            <TeamChip code={t.code} className="px-1 text-[10px] sm:px-1.5 sm:text-[11px]" />
+                            {bidding && (
+                                <span className="hidden text-[10px] font-bold uppercase text-primary sm:inline">Bidding</span>
+                            )}
+                            {bidding && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary sm:hidden" />}
                         </div>
-                        <p className="mt-1.5 font-display text-xl font-bold tabular-nums">{seeded && s ? formatLakhs(s.purse) : '—'}</p>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                        <p className="mt-1 truncate font-display text-[13px] font-bold tabular-nums leading-tight min-[400px]:text-[15px] sm:mt-1.5 sm:text-xl">
+                            {seeded && s ? formatLakhs(s.purse) : '—'}
+                        </p>
+                        <p className="truncate text-[9px] leading-tight text-muted-foreground tabular-nums sm:text-[11px]" title="players · overseas">
                             {s ? (
                                 <>
-                                    {s.n}/{SQUAD_LIMIT} players · {s.os}/{OVERSEAS_LIMIT} OS
+                                    {s.n}/{SQUAD_LIMIT}
+                                    <span className="opacity-60"> · </span>
+                                    {s.os}/{OVERSEAS_LIMIT}
+                                    <span className="hidden sm:inline"> OS</span>
                                 </>
                             ) : (
                                 'purse left'
@@ -193,22 +224,29 @@ export function ResultsList({
     const spent = sold.reduce((s, r) => s + (r.price ?? 0), 0);
 
     return (
-        <div className="rounded-xl border border-border bg-card">
-            <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-                {(['sold', 'unsold'] as Tab[]).map((t) => (
-                    <button
-                        key={t}
-                        onClick={() => setTab(t)}
-                        className={cn(
-                            'rounded-md px-3 py-1 text-sm font-semibold capitalize',
-                            tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                        )}
-                    >
-                        {t} <span className="tabular-nums opacity-80">{t === 'sold' ? sold.length : unsold.length}</span>
-                    </button>
-                ))}
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border p-2.5 sm:p-3">
+                <div className="flex rounded-lg bg-muted/60 p-0.5">
+                    {(['sold', 'unsold'] as Tab[]).map((t) => (
+                        <button
+                            key={t}
+                            onClick={() => setTab(t)}
+                            aria-pressed={tab === t}
+                            className={cn(
+                                'rounded-md px-3 py-1 text-sm font-semibold capitalize transition-colors',
+                                tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                            )}
+                        >
+                            {t} <span className="tabular-nums opacity-80">({t === 'sold' ? sold.length : unsold.length})</span>
+                        </button>
+                    ))}
+                </div>
                 {tab === 'sold' && (
-                    <button onClick={() => setByPrice((v) => !v)} className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted">
+                    <button
+                        onClick={() => setByPrice((v) => !v)}
+                        className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                        <ArrowDownUp className="h-3.5 w-3.5" />
                         {byPrice ? 'Highest first' : 'Latest first'}
                     </button>
                 )}
@@ -217,25 +255,25 @@ export function ResultsList({
                 </span>
             </div>
             {tab === 'sold' && (
-                <div className="flex flex-wrap gap-1 border-b border-border px-3 py-2">
+                <div className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2 sm:flex-wrap">
                     <button
                         onClick={() => setTeam(null)}
-                        className={cn('rounded px-2 py-0.5 text-[11px] font-bold', !team ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')}
+                        className={cn('shrink-0 rounded px-2 py-0.5 text-[11px] font-bold', !team ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')}
                     >
                         ALL
                     </button>
                     {TEAMS.map((t) => (
-                        <button key={t.code} onClick={() => setTeam(team === t.code ? null : t.code)} className={cn(team && team !== t.code && 'opacity-40')}>
+                        <button key={t.code} onClick={() => setTeam(team === t.code ? null : t.code)} className={cn('shrink-0', team && team !== t.code && 'opacity-40')}>
                             <TeamChip code={t.code} />
                         </button>
                     ))}
                 </div>
             )}
-            <ul className="max-h-[520px] divide-y divide-border overflow-y-auto">
+            <ul className="scroll-thin max-h-[520px] divide-y divide-border overflow-y-auto">
                 {rows.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Nothing yet.</li>}
                 {rows.map((r) => (
-                    <li key={r.pid} className="flex items-center gap-3 px-3 py-2">
-                        <PlayerAvatar photoKey={photoKeyForName(r.name)} name={r.name} className="h-9 w-9" />
+                    <li key={r.pid} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/30">
+                        <PlayerAvatar photoKey={photoKeyForName(r.name)} name={r.name} className="h-10 w-10" />
                         <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 break-words text-sm font-semibold leading-tight">
                                 {r.name}
@@ -244,7 +282,14 @@ export function ResultsList({
                             <p className="text-[11px] text-muted-foreground">{roleLabel(r.role) ?? ''}</p>
                         </div>
                         {r.status === 'sold' && r.team && <TeamChip code={r.team} />}
-                        <span className="shrink-0 text-right font-semibold tabular-nums sm:w-20">{r.status === 'sold' ? formatLakhs(r.price) : 'Unsold'}</span>
+                        <span
+                            className={cn(
+                                'shrink-0 text-right font-display text-lg font-bold tabular-nums sm:w-20',
+                                r.status === 'sold' ? 'text-primary' : 'text-sm font-semibold uppercase tracking-wider text-muted-foreground'
+                            )}
+                        >
+                            {r.status === 'sold' ? formatLakhs(r.price) : 'Unsold'}
+                        </span>
                         {action?.(r.pid, r)}
                     </li>
                 ))}
