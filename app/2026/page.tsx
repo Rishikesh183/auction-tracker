@@ -78,7 +78,7 @@ export default function Auction2026Page() {
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               {tile.label}
             </div>
-            <div className={cn('mt-2 font-display text-3xl font-bold tabular-nums md:text-4xl', tile.tone)}>
+            <div className={cn('mt-2 whitespace-nowrap font-display text-2xl font-bold tabular-nums min-[400px]:text-3xl md:text-4xl', tile.tone)}>
               {tile.value}
             </div>
           </div>

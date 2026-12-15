@@ -34,6 +34,10 @@
   --color-destructive: #e5484d;
   --color-destructive-foreground: #ffffff;
 
+  /* text on blue / purple tints: overseas + WK tags, trades */
+  --color-info: #93c5fd;
+  --color-trade: #d8b4fe;
+
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -158,74 +162,52 @@
 }
 
 /*
- * Accent themes (theme picker in the header). Gold is the default and needs
- * no attribute; the others override the accent + tint the dark surfaces.
- * Set on <html data-theme="..."> by the pre-paint script in app/layout.tsx.
- * Everything stays dark, so team colours and share cards are unaffected.
+ * Light mode (sun/moon toggle in the header). Dark is the default and needs no
+ * attribute; <html data-theme="light"> is set by the pre-paint script in
+ * app/layout.tsx. Only the tokens change, so every component follows.
  */
-:root[data-theme="ocean"] {
-  --color-background: #090b10;
-  --color-card: #10141b;
-  --color-popover: #141922;
-  --color-muted: #171c24;
-  --color-secondary: #171c24;
-  --color-accent: #1f2630;
-  --color-border: #222833;
-  --color-input: #2a3240;
-  --color-primary: #4ea8f5;
-  --color-primary-foreground: #04121f;
-  --color-ring: #4ea8f5;
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-background: #f4f5f7;
+  --color-foreground: #12151a;
+
+  --color-card: #ffffff;
+  --color-card-foreground: #12151a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #12151a;
+
+  --color-muted: #eceef2;
+  --color-muted-foreground: #5a626e;
+  --color-secondary: #eceef2;
+  --color-secondary-foreground: #12151a;
+  --color-accent: #e4e7ec;
+  --color-accent-foreground: #12151a;
+
+  --color-border: #dde1e7;
+  --color-input: #cdd3db;
+  --color-ring: #b07800;
+
+  /* deeper gold so prices and labels stay readable on white */
+  --color-primary: #b07800;
+  --color-primary-foreground: #ffffff;
+
+  --color-success: #15803d;
+  --color-success-foreground: #ffffff;
+  --color-warning: #b45309;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+
+  --color-info: #1d4ed8;
+  --color-trade: #7e22ce;
 }
 
-:root[data-theme="violet"] {
-  --color-background: #0b0a10;
-  --color-card: #131119;
-  --color-popover: #18151f;
-  --color-muted: #1c1924;
-  --color-secondary: #1c1924;
-  --color-accent: #25212f;
-  --color-border: #272333;
-  --color-input: #312c40;
-  --color-primary: #a78bfa;
-  --color-primary-foreground: #150b2e;
-  --color-ring: #a78bfa;
+/* Light mode: the default player silhouette is a dark SVG file; flip it to a light grey */
+:root[data-theme="light"] img[src$="/players/default.svg"] {
+  filter: invert(1) brightness(1.04);
 }
 
-:root[data-theme="teal"] {
-  --color-background: #080c0c;
-  --color-card: #0f1515;
-  --color-popover: #131b1b;
-  --color-muted: #161e1e;
-  --color-secondary: #161e1e;
-  --color-accent: #1e2828;
-  --color-border: #212b2b;
-  --color-input: #2a3636;
-  --color-primary: #2dd4bf;
-  --color-primary-foreground: #021613;
-  --color-ring: #2dd4bf;
-}
-
-/* Theme picker panel: native popover, tethered to its button where anchor
-   positioning exists; otherwise pinned under the sticky header's right edge. */
-.theme-panel {
-  position: fixed;
-  inset: 3.75rem 1rem auto auto;
-  margin: 0;
-}
-
-@supports (position-area: block-end) {
-  .theme-panel {
-    inset: auto;
-    margin-top: 0.5rem;
-    position-area: block-end span-inline-start;
-    position-try-fallbacks: flip-inline;
-  }
-}
-
-/* Broadcast hero: floodlight glows in the corner (stands in for a stadium photo) */
-.hero-glow {
-  background:
-    radial-gradient(55% 90% at 88% 0%, color-mix(in oklab, var(--color-destructive) 26%, transparent), transparent 70%),
-    radial-gradient(35% 60% at 100% 0%, color-mix(in oklab, var(--color-primary) 20%, transparent), transparent 70%),
-    radial-gradient(40% 70% at 0% 100%, color-mix(in oklab, var(--color-destructive) 10%, transparent), transparent 70%);
+/* Light mode: the night-stadium photo behind the auction title, kept faint */
+:root[data-theme="light"] .stadium-photo {
+  opacity: 0.28;
 }

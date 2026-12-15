@@ -22,8 +22,8 @@ export default function WatchLiveButton() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
             </span>
-            <span className="hidden sm:inline">Watch live</span>
-            <span className="sm:hidden">Live</span>
+            <span className="hidden lg:inline">Watch live</span>
+            <span className="lg:hidden">Live</span>
         </a>
     );
 }

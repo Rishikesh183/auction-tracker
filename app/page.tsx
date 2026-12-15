@@ -1,10 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
+import trophy from '@/public/images/Trophy_photo.png';
 import { ArrowLeftRight, ArrowRight, Gavel, History, Radio, Shirt, Users } from 'lucide-react';
 import { useSquads } from '@/lib/useSquads';
 import { summarize } from '@/lib/squads';
-import { TEAMS, RETENTION_LIVE_AT, AUCTION_2027_AT } from '@/lib/teams';
+import { TEAMS, RETENTION_LIVE_AT, AUCTION_2027_AT, AUCTION_2027_OVER_AT } from '@/lib/teams';
 import { countdown, useNow } from '@/components/retention';
 import { cn } from '@/lib/utils';
 import { FollowButton, SocialIcon } from '@/components/FollowUs';
@@ -57,7 +59,9 @@ export default function Home() {
     const all = summarize(players);
     const announced = TEAMS.filter((t) => summarize(players.filter((p) => p.team_code === t.code)).announced).length;
     const retentionLive = now !== null && now >= RETENTION_LIVE_AT.getTime();
-    const auctionDay = now !== null && now >= AUCTION_2027_AT.getTime();
+    const auctionOver = now !== null && now >= AUCTION_2027_OVER_AT.getTime();
+    // live wording only on the auction days; afterwards the cards point to the results
+    const auctionDay = now !== null && now >= AUCTION_2027_AT.getTime() && !auctionOver;
     const allIn = announced === TEAMS.length;
     const showStats = retentionLive || allIn;
 
@@ -69,15 +73,30 @@ export default function Home() {
 
     return (
         <div className="relative">
-            <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+            {/* Hero: trophy photo on the right, fading into the page on the left and bottom */}
+            <section className="relative isolate overflow-hidden">
+                <div aria-hidden className="absolute inset-y-0 right-0 -z-10 w-full sm:w-[65%] lg:w-[min(68%,62rem)]">
+                    <Image
+                        src={trophy}
+                        alt=""
+                        fill
+                        priority
+                        placeholder="blur"
+                        sizes="(min-width: 1460px) 992px, (min-width: 1024px) 68vw, (min-width: 640px) 65vw, 100vw"
+                        className="object-cover object-[78%_30%] sm:object-[85%_20%] lg:object-[85%_8%]"
+                    />
+                    {/* fades use the theme background, so they match every theme */}
+                    <div className="absolute inset-0 bg-linear-to-r from-background via-background/75 to-background/10 sm:via-background/50 sm:to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-background to-transparent" />
+                    <div className="absolute inset-x-0 top-0 h-16 bg-linear-to-b from-background/70 to-transparent" />
+                </div>
 
-            <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-8 md:px-8 md:pt-14">
-                {/* Hero */}
+                <div className="mx-auto flex min-h-[340px] max-w-7xl flex-col justify-center px-4 pb-10 pt-8 sm:min-h-[400px] md:min-h-[460px] md:px-8 md:pb-16 md:pt-12">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted-foreground">IPL 2027</p>
                 <h1 className="mt-2 font-display text-6xl font-bold uppercase leading-[0.9] tracking-wide md:text-8xl">
                     {auctionDay ? 'Auction' : 'IPL 2027'} <span className="italic text-primary">Live</span>
                 </h1>
-                <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">
+                <p className="mt-4 max-w-[17rem] text-foreground/75 sm:max-w-xl md:text-lg">
                     Retentions, releases and the auction, updated live as it happens.
                 </p>
 
@@ -87,18 +106,22 @@ export default function Home() {
                         className="group inline-flex items-center gap-3 rounded-xl bg-destructive px-5 py-3 font-semibold text-white shadow-[0_10px_30px_-12px_var(--color-destructive)] transition hover:brightness-110"
                     >
                         <Radio className="h-5 w-5" />
-                        {auctionDay ? 'Live Auction' : 'Auction hub'}
+                        {auctionDay ? 'Live Auction' : auctionOver ? 'Auction results' : 'Auction hub'}
                         <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                     </Link>
-                    {!auctionDay && (
+                    {!auctionDay && !auctionOver && (
                         <span className="text-sm text-muted-foreground">
                             Starts in <Clock target={AUCTION_2027_AT} now={now} className="font-display text-lg font-bold text-foreground" />
                         </span>
                     )}
                 </div>
 
+                </div>
+            </section>
+
+            <div className="relative mx-auto max-w-7xl px-4 pb-8 md:px-8">
                 {/* Quick links */}
-                <div className="mt-8 grid grid-cols-4 gap-2 sm:gap-3">
+                <div className="grid grid-cols-4 gap-2 sm:gap-3">
                     {QUICK.map(({ href, label, Icon, hot }) => (
                         <Link
                             key={href}
@@ -169,7 +192,13 @@ export default function Home() {
                     >
                         <Gavel aria-hidden className="pointer-events-none absolute -bottom-6 -right-6 h-40 w-40 -rotate-12 text-foreground/[0.04]" />
                         <div className="flex items-center justify-between">
-                            {auctionDay ? <Badge tone="live">Live today</Badge> : <Badge tone="primary">Coming soon</Badge>}
+                            {auctionDay ? (
+                                <Badge tone="live">Live today</Badge>
+                            ) : auctionOver ? (
+                                <Badge tone="success">Completed</Badge>
+                            ) : (
+                                <Badge tone="primary">Coming soon</Badge>
+                            )}
                             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors group-hover:border-foreground/40 group-hover:text-foreground">
                                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                             </span>
@@ -177,9 +206,9 @@ export default function Home() {
                         <h2 className="mt-5 font-display text-4xl font-bold uppercase tracking-wide">IPL 2027 Auction</h2>
                         <p className="mt-1 text-muted-foreground">16 December · live bid by bid</p>
                         <div className="mt-auto pt-8">
-                            {auctionDay ? (
-                                <span className="inline-flex items-center gap-2 font-semibold text-destructive">
-                                    Follow every bid
+                            {auctionDay || auctionOver ? (
+                                <span className={cn('inline-flex items-center gap-2 font-semibold', auctionDay ? 'text-destructive' : 'text-primary')}>
+                                    {auctionDay ? 'Follow every bid' : 'Every buy, squad and purse'}
                                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                                 </span>
                             ) : (

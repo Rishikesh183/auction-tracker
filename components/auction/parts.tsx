@@ -13,7 +13,7 @@ export const roleLabel = (r?: string | null) => ROLES.find((x) => x.code === r)?
 
 export function OverseasTag() {
     return (
-        <span className="inline-flex items-center gap-1 rounded bg-[#3b82f6]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#93c5fd]">
+        <span className="inline-flex items-center gap-1 rounded bg-[#3b82f6]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-info">
             <Globe2 className="h-3 w-3" />
             Overseas
         </span>
@@ -39,6 +39,17 @@ export function LiveDot({ on, label }: { on: boolean; label: string }) {
 
 /** Mix a colour (hex or var()) with transparent: for tints that work with any accent. */
 const tint = (c: string, pct: number) => `color-mix(in oklab, ${c} ${pct}%, transparent)`;
+
+/**
+ * Name size by length, so long names shrink instead of splitting mid-word
+ * ("RAHMANULL-AH"). Longest word matters most: it is what cannot wrap.
+ */
+function nameSize(name: string) {
+    const longestWord = Math.max(...name.split(/\s+/).map((w) => w.length));
+    if (longestWord > 12 || name.length > 22) return 'text-2xl sm:text-3xl md:text-4xl';
+    if (longestWord > 9 || name.length > 14) return 'text-[1.75rem] sm:text-4xl md:text-5xl';
+    return 'text-3xl sm:text-4xl md:text-5xl';
+}
 
 /** The player under the hammer: big, readable from across the room. */
 export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidStep[] }) {
@@ -74,7 +85,7 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
                 <PlayerAvatar
                     photoKey={photoKeyForName(c.name)}
                     name={c.name}
-                    className="h-24 w-24 rounded-xl sm:h-36 sm:w-36"
+                    className="h-20 w-20 rounded-xl min-[400px]:h-24 min-[400px]:w-24 sm:h-36 sm:w-36"
                 />
                 <div className="min-w-0 self-center">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -91,7 +102,7 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
                         )}
                         {c.os && <OverseasTag />}
                     </div>
-                    <h2 className="mt-1.5 break-words font-display text-3xl font-bold uppercase leading-[0.95] tracking-wide sm:text-4xl md:text-5xl">
+                    <h2 className={cn('mt-1.5 break-words font-display font-bold uppercase leading-[0.95] tracking-wide', nameSize(c.name))}>
                         {c.name}
                     </h2>
                     {role && <p className="mt-1 text-sm text-muted-foreground">{role}</p>}
@@ -99,22 +110,28 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
                         Base price <span className="font-semibold text-foreground">{formatLakhs(c.base)}</span>
                     </p>
                 </div>
-                <div className="col-span-2 flex items-end justify-between gap-3 border-t border-border/70 pt-3 sm:col-span-1 sm:flex-col sm:items-end sm:justify-center sm:gap-1 sm:border-0 sm:pt-0 sm:text-right">
+                <div className="col-span-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-border/70 pt-3 sm:col-span-1 sm:flex-col sm:flex-nowrap sm:items-end sm:justify-center sm:gap-1 sm:border-0 sm:pt-0 sm:text-right">
                     {done ? (
                         <span
                             key={c.status + c.at}
-                            className="animate-stamp inline-block -rotate-6 rounded-md border-2 px-2.5 py-0.5 font-display text-xl font-bold uppercase tracking-widest md:text-2xl"
+                            className="animate-stamp inline-block -rotate-6 whitespace-nowrap rounded-md border-2 px-2.5 py-0.5 font-display text-lg font-bold uppercase tracking-widest min-[400px]:text-xl md:text-2xl"
                             style={{ borderColor: accent, color: accent, background: tint('var(--color-background)', 70) }}
                         >
                             {c.status === 'sold' ? `Sold${team ? ` · ${team.code}` : ''}` : 'Unsold'}
                         </span>
                     ) : (
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                             {c.n > 0 ? 'Current bid' : 'Opening at'}
                         </span>
                     )}
-                    <div className="text-right">
-                        <p key={c.bid} className="animate-stamp font-display text-5xl font-bold tabular-nums leading-none text-primary md:text-6xl">
+                    <div className="ml-auto text-right">
+                        <p
+                            key={c.bid}
+                            className={cn(
+                                'animate-stamp whitespace-nowrap font-display text-4xl font-bold tabular-nums leading-none min-[400px]:text-5xl md:text-6xl',
+                                c.status === 'unsold' ? 'text-muted-foreground' : 'text-primary'
+                            )}
+                        >
                             {c.status === 'unsold' ? '—' : formatLakhs(c.n > 0 ? c.bid : c.base)}
                         </p>
                         <div className="mt-2 flex items-center justify-end gap-2">
@@ -132,11 +149,15 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
             </div>
 
             {trail.length > 1 && c.status === 'bidding' && (
-                <div className="flex gap-1.5 overflow-x-auto border-t border-border/70 px-4 py-2.5 text-xs md:px-6">
-                    {trail.slice(-8).map((s, i, arr) => (
+                <div className="scroll-thin flex gap-1.5 overflow-x-auto border-t border-border/70 px-4 py-2.5 text-xs md:px-6">
+                    {/* newest first: on phones the row scrolls, and the latest bid must never be off-screen */}
+                    {trail
+                        .slice(-8)
+                        .reverse()
+                        .map((s, i) => (
                         <span
-                            key={`${s.bid}-${i}`}
-                            className={cn('flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 tabular-nums', i === arr.length - 1 && 'ring-1 ring-primary')}
+                            key={`${s.bid}-${s.team}`}
+                            className={cn('flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 tabular-nums', i === 0 ? 'ring-1 ring-primary' : 'opacity-70')}
                         >
                             {s.team && <TeamChip code={s.team} className="px-1 py-0 text-[9px]" />}
                             {formatLakhs(s.bid)}
@@ -152,7 +173,7 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
 export function TeamPurses({ teams, active, onPick }: { teams: Record<string, LiveTeam>; active?: string | null; onPick?: (code: string) => void }) {
     const seeded = Object.keys(teams).length > 0;
     return (
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-5 gap-1 min-[400px]:gap-1.5 sm:gap-2">
             {TEAMS.map((t) => {
                 const s = teams[t.code];
                 const Box = onPick ? 'button' : 'div';
@@ -162,7 +183,7 @@ export function TeamPurses({ teams, active, onPick }: { teams: Record<string, Li
                         key={t.code}
                         {...(onPick ? { type: 'button' as const, onClick: () => onPick(t.code), title: `See the ${t.name} squad` } : {})}
                         className={cn(
-                            'relative min-w-0 overflow-hidden rounded-xl border bg-card p-1.5 text-left transition-colors sm:p-2.5',
+                            'relative min-w-0 overflow-hidden rounded-xl border bg-card p-1 text-left transition-colors min-[400px]:p-1.5 sm:p-2.5',
                             bidding ? 'border-primary ring-1 ring-primary' : 'border-border',
                             onPick && 'hover:border-muted-foreground/60'
                         )}
@@ -179,10 +200,18 @@ export function TeamPurses({ teams, active, onPick }: { teams: Record<string, Li
                             )}
                             {bidding && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary sm:hidden" />}
                         </div>
-                        <p className="mt-1 truncate font-display text-[13px] font-bold tabular-nums leading-tight min-[400px]:text-[15px] sm:mt-1.5 sm:text-xl">
-                            {seeded && s ? formatLakhs(s.purse) : '—'}
+                        <p className="mt-1 whitespace-nowrap font-display text-[12px] font-bold tabular-nums leading-tight min-[400px]:text-[15px] sm:mt-1.5 sm:text-xl">
+                            {seeded && s ? (
+                                <>
+                                    {/* the ₹ sign drops on the narrowest phones so "47.45 Cr" still fits */}
+                                    <span className="max-[399px]:hidden">₹</span>
+                                    {formatLakhs(s.purse).slice(1)}
+                                </>
+                            ) : (
+                                '—'
+                            )}
                         </p>
-                        <p className="truncate text-[9px] leading-tight text-muted-foreground tabular-nums sm:text-[11px]" title="players · overseas">
+                        <p className="text-[9px] leading-tight text-muted-foreground tabular-nums sm:text-[11px]" title="players · overseas">
                             {s ? (
                                 <>
                                     {s.n}/{SQUAD_LIMIT}
@@ -277,14 +306,17 @@ export function ResultsList({
                         <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 break-words text-sm font-semibold leading-tight">
                                 {r.name}
-                                {r.os && <Globe2 className="ml-1 inline h-3 w-3 text-[#93c5fd]" aria-label="Overseas" />}
+                                {r.os && <Globe2 className="ml-1 inline h-3 w-3 text-info" aria-label="Overseas" />}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">{roleLabel(r.role) ?? ''}</p>
+                            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                {r.status === 'sold' && r.team && <TeamChip code={r.team} className="px-1 py-0 text-[9px] sm:hidden" />}
+                                {roleLabel(r.role) ?? ''}
+                            </p>
                         </div>
-                        {r.status === 'sold' && r.team && <TeamChip code={r.team} />}
+                        {r.status === 'sold' && r.team && <TeamChip code={r.team} className="hidden sm:inline-flex" />}
                         <span
                             className={cn(
-                                'shrink-0 text-right font-display text-lg font-bold tabular-nums sm:w-20',
+                                'shrink-0 whitespace-nowrap text-right font-display text-base font-bold tabular-nums sm:w-20 sm:text-lg',
                                 r.status === 'sold' ? 'text-primary' : 'text-sm font-semibold uppercase tracking-wider text-muted-foreground'
                             )}
                         >

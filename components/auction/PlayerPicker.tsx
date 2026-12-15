@@ -71,7 +71,7 @@ const PickRow = memo(function PickRow({ r, status, onPick }: { r: Row; status?: 
                 <span className="min-w-0">
                     <span className="flex items-center gap-1.5 truncate font-semibold">
                         {r.name}
-                        {r.os && <Globe2 className="h-3 w-3 shrink-0 text-[#93c5fd]" aria-label="Overseas" />}
+                        {r.os && <Globe2 className="h-3 w-3 shrink-0 text-info" aria-label="Overseas" />}
                         {r.role === 'WK' && <span className="rounded bg-muted px-1 text-[9px] font-bold text-muted-foreground">WK</span>}
                         {status === 'unsold' && <span className="rounded bg-destructive/15 px-1 text-[9px] font-bold uppercase text-destructive">Unsold</span>}
                         {status === 'live' && <span className="rounded bg-primary/20 px-1 text-[9px] font-bold uppercase text-primary">On now</span>}

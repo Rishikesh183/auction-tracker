@@ -175,7 +175,7 @@ function RetentionControl({ ctx }: { ctx: AdminCtx }) {
                     <Button
                         size="sm"
                         variant={showTrade ? 'secondary' : 'outline'}
-                        className="border-[#a855f7]/50 text-[#d8b4fe]"
+                        className="border-[#a855f7]/50 text-trade"
                         onClick={() => setShowTrade(!showTrade)}
                     >
                         <ArrowLeftRight />
