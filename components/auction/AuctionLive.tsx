@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ExternalLink, ImageDown, MessageCircle, Radio, Shirt, Users, Volume2, VolumeX } from 'lucide-react';
 import { useResultSounds, useSoundPref } from '@/lib/auctionSound';
@@ -87,6 +87,28 @@ const subscribeHash = (cb: () => void) => {
 const readHash = () => window.location.hash;
 type Tab = 'live' | 'players' | 'squads';
 
+/**
+ * Phones: how much of the bottom of the screen the on-screen keyboard covers (iOS Safari
+ * keeps fixed elements behind the keyboard; Android uses interactive-widget instead and
+ * reports 0 here). Used to lift the chat sheet so its input stays visible.
+ */
+function useKeyboardInset(active: boolean) {
+    const [inset, setInset] = useState({ bottom: 0, height: 0 });
+    useEffect(() => {
+        const vv = window.visualViewport;
+        if (!active || !vv) return;
+        const update = () => setInset({ bottom: Math.max(0, window.innerHeight - vv.height - vv.offsetTop), height: vv.height });
+        update();
+        vv.addEventListener('resize', update);
+        vv.addEventListener('scroll', update);
+        return () => {
+            vv.removeEventListener('resize', update);
+            vv.removeEventListener('scroll', update);
+        };
+    }, [active]);
+    return inset;
+}
+
 function Board() {
     const hash = useSyncExternalStore(subscribeHash, readHash, () => '');
     const tab: Tab = hash === '#players' ? 'players' : hash === '#squads' ? 'squads' : 'live';
@@ -104,6 +126,7 @@ function Board() {
     const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
     const [chatPref, setChatOpen] = useState<boolean | null>(null);
     const chatOpen = chatPref ?? wide;
+    const kb = useKeyboardInset(chatOpen && !wide);
 
     const { current, meta, teams, results } = state;
     const [soundOn, setSoundOn] = useSoundPref();
@@ -233,8 +256,18 @@ function Board() {
                     <ChatPanel
                         open={chatOpen}
                         chatOn={meta.chat === true}
+                        slowS={meta.slow}
                         onClose={() => setChatOpen(false)}
-                        className="fixed inset-x-2 bottom-2 z-40 h-[60vh] shadow-2xl lg:sticky lg:inset-auto lg:top-20 lg:z-auto lg:h-[calc(100vh-6rem)] lg:shadow-none"
+                        // phones: a bottom sheet that stays above the keyboard and the home bar
+                        style={
+                            wide
+                                ? undefined
+                                : {
+                                      bottom: `calc(${kb.bottom}px + env(safe-area-inset-bottom) + 0.5rem)`,
+                                      height: kb.height ? `min(60dvh, ${Math.round(kb.height - 16)}px)` : undefined,
+                                  }
+                        }
+                        className="fixed inset-x-2 bottom-2 z-40 h-[60dvh] shadow-2xl lg:sticky lg:inset-auto lg:top-20 lg:z-auto lg:h-[calc(100vh-6rem)] lg:shadow-none"
                     />
                 )}
             </div>

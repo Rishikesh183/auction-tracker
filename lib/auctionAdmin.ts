@@ -195,6 +195,8 @@ export async function setMeta(meta: LiveMeta) {
             msg: meta.msg?.trim() || undefined,
             chat: Boolean(meta.chat),
             stream: meta.stream?.trim() || undefined,
+            // 3 s is the default: store nothing
+            slow: meta.slow && meta.slow > 3 ? Math.min(120, Math.round(meta.slow)) : undefined,
         })
     );
 }

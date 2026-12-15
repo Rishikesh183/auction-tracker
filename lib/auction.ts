@@ -74,6 +74,8 @@ export interface LiveMeta {
     msg?: string | null;
     chat?: boolean;
     stream?: string | null;
+    /** chat slow mode: seconds between one person's messages (absent = CHAT_COOLDOWN_MS) */
+    slow?: number | null;
 }
 
 export interface LiveState {
@@ -93,8 +95,19 @@ export interface ChatMessage {
 
 export const CHAT_MAX = 200;
 export const CHAT_NAME_MAX = 24;
-/** Must match the rate rule in database.rules.json. */
+/** Must match the rate rule in database.rules.json (default when live/meta/slow is unset). */
 export const CHAT_COOLDOWN_MS = 3000;
+/** Slow-mode choices for the admin, seconds (rules allow 3–120). */
+export const CHAT_SLOW_OPTIONS = [3, 10, 30, 60];
+/** A new chat account waits this long after joining before its first message (rules: joined/{uid}). */
+export const CHAT_JOIN_WAIT_MS = 15_000;
+/**
+ * Client copies of the rules' link and reserved-name checks, so people get a clear message
+ * instead of a refusal. The rules are what actually enforce them.
+ */
+const TLD = '(com|in|net|org|xyz|io|link|app|ly|me|top|site|online|shop|live|co|gg|info|biz|click)';
+export const CHAT_LINK_RE = new RegExp(`(https?:|www\\.|[a-z0-9]\\.${TLD}(/| |$))`, 'i');
+export const CHAT_NAME_RESERVED_RE = /(admin|cricmawa|moderator|official)/i;
 /** Messages a viewer downloads on join. Each is ~150 bytes. */
 export const CHAT_WINDOW = 200;
 /** The admin console deletes anything older than the newest CHAT_WINDOW messages this often. */

@@ -59,6 +59,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#0a0b0d",
   colorScheme: "dark",
+  // Android Chrome: the page shrinks when the keyboard opens, so fixed panels
+  // (the live chat on phones) keep their input above the keyboard
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

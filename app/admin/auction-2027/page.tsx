@@ -18,6 +18,7 @@ import { useSquads } from '@/lib/useSquads';
 import { firebaseConfigured } from '@/lib/firebase';
 import {
     CHAT_PRUNE_MS,
+    CHAT_SLOW_OPTIONS,
     crToLakhs,
     formatLakhs,
     nextBid,
@@ -202,6 +203,7 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                         <ChatPanel
                             open
                             chatOn={meta.chat === true}
+                            slowS={meta.slow}
                             className="h-[520px]"
                             moderate={(m) => (
                                 <span className="flex shrink-0 gap-0.5 opacity-0 group-hover:opacity-100">
@@ -595,6 +597,20 @@ function ShowControls({ meta }: { meta: LiveMeta }) {
                     Chat open
                     <span className="text-xs text-muted-foreground">(close it instantly if spam starts)</span>
                 </label>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span>Chat speed</span>
+                    <div className="flex gap-1" role="radiogroup" aria-label="Chat slow mode">
+                        {CHAT_SLOW_OPTIONS.map((s) => {
+                            const on = (meta.slow ?? 3) === s;
+                            return (
+                                <Button key={s} size="sm" role="radio" aria-checked={on} variant={on ? 'default' : 'secondary'} onClick={() => save({ slow: s })}>
+                                    {s === 3 ? 'Normal 3s' : `${s}s`}
+                                </Button>
+                            );
+                        })}
+                    </div>
+                    <span className="text-xs text-muted-foreground">seconds between one person&apos;s messages</span>
+                </div>
             </CardContent>
         </Card>
     );
