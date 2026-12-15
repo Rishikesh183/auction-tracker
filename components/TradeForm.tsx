@@ -74,7 +74,7 @@ export default function TradeForm({
     return (
         <div className="space-y-4 rounded-xl border border-[#a855f7]/40 bg-[#a855f7]/[0.05] p-4">
             <div className="flex items-center gap-2">
-                <ArrowLeftRight className="h-4 w-4 text-[#d8b4fe]" />
+                <ArrowLeftRight className="h-4 w-4 text-trade" />
                 <h2 className="font-display text-2xl font-bold uppercase tracking-wide">New trade</h2>
                 <Button variant="ghost" size="icon" className="ml-auto h-8 w-8" onClick={onClose} title="Close">
                     <X />

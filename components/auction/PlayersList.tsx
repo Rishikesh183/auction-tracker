@@ -159,7 +159,7 @@ function PlayerRow({ p, status, result }: { p: PoolPlayer; status: 'live' | 'upc
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
                     {p.name}
-                    {p.os && <Globe2 className="ml-1 inline h-3 w-3 text-[#93c5fd]" aria-label="Overseas" />}
+                    {p.os && <Globe2 className="ml-1 inline h-3 w-3 text-info" aria-label="Overseas" />}
                 </p>
                 <p className="truncate text-[11px] text-muted-foreground">
                     {[p.country, role, CAPPED_LABEL[p.capped], p.age ? `${p.age} yrs` : null].filter(Boolean).join(' · ')}

@@ -69,13 +69,13 @@ export function TradeCard({ trade, number, fresh }: { trade: Trade; number: numb
                 <div className="flex items-center gap-2">
                     <TeamChip code={from} className="text-xs" />
                     {oneWay ? (
-                        <ArrowRight className="h-4 w-4 text-[#d8b4fe]" aria-label="to" />
+                        <ArrowRight className="h-4 w-4 text-trade" aria-label="to" />
                     ) : (
-                        <ArrowLeftRight className="h-4 w-4 text-[#d8b4fe]" aria-label="swapped with" />
+                        <ArrowLeftRight className="h-4 w-4 text-trade" aria-label="swapped with" />
                     )}
                     <TeamChip code={to} className="text-xs" />
                 </div>
-                <span className="ml-auto rounded bg-[#a855f7]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#d8b4fe]">
+                <span className="ml-auto rounded bg-[#a855f7]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-trade">
                     {oneWay ? 'Transfer' : 'Swap'}
                 </span>
             </header>

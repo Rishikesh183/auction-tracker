@@ -68,9 +68,13 @@ function ClerkGate({ children }: { children: (ctx: AdminCtx) => ReactNode }) {
     if (!isLoaded || state === 'checking') return <AdminCheckingSkeleton />;
 
     if (state === 'out') {
+        // Without an explicit target Clerk sends the user to "/" after sign-in.
+        // Come back to the admin page they were trying to open (only rendered client-side).
+        const back =
+            typeof window === 'undefined' ? '/admin' : window.location.pathname + window.location.search;
         return (
             <div className="flex min-h-[70vh] items-center justify-center px-4 py-10">
-                <SignIn routing="hash" />
+                <SignIn routing="hash" forceRedirectUrl={back} signUpForceRedirectUrl={back} />
             </div>
         );
     }

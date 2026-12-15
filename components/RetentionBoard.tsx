@@ -173,7 +173,7 @@ export default function RetentionBoard({ initial }: { initial?: SquadSnapshot | 
                 {[
                     { label: 'Retained', value: String(all.retainedOnly.length), tone: 'text-success' },
                     { label: 'Released', value: String(all.released.length), tone: 'text-destructive' },
-                    { label: 'Traded in', value: String(all.tradedIn.length), tone: 'text-[#d8b4fe]' },
+                    { label: 'Traded in', value: String(all.tradedIn.length), tone: 'text-trade' },
                     { label: 'Awaiting', value: String(all.pending.length), tone: 'text-foreground' },
                     { label: 'Spent on retentions', value: formatPrice(Math.round(all.retainedSpend * 100) / 100), tone: 'text-primary', wide: true },
                 ].map((s) => (
@@ -312,7 +312,7 @@ export default function RetentionBoard({ initial }: { initial?: SquadSnapshot | 
                                     </span>
                                     {sum.tradedIn.length > 0 && (
                                         <span>
-                                            <b className="text-[#d8b4fe]">{sum.tradedIn.length}</b> traded in
+                                            <b className="text-trade">{sum.tradedIn.length}</b> traded in
                                         </span>
                                     )}
                                     <span>

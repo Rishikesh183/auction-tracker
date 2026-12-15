@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Gavel, Globe2, Users } from 'lucide-react';
 import { Spinner } from '@/components/Skeletons';
 import PlayerAvatar, { photoKeyForName } from '@/components/PlayerAvatar';
@@ -58,6 +58,16 @@ export default function SquadsView({
     }, [results]);
 
     const t = TEAMS.find((x) => x.code === team) ?? TEAMS[0];
+
+    // Phones: the team row scrolls sideways; keep the picked team (e.g. DC, tapped
+    // from the purses) in view. Scrolls only the row, never the page.
+    const rowRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const row = rowRef.current;
+        const chip = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+        row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+    }, [t.code]);
     const kept = (retained ?? []).filter((p) => p.team_code === t.code).sort(byOrder);
     const buys = bought[t.code] ?? [];
     const live = teams[t.code];
@@ -70,7 +80,12 @@ export default function SquadsView({
 
     return (
         <div className="space-y-3">
-            <div className="scroll-thin flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="Team">
+            <div
+                ref={rowRef}
+                className="scroll-thin relative flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+                role="tablist"
+                aria-label="Team"
+            >
                 {TEAMS.map((x) => {
                     const on = x.code === t.code;
                     return (
@@ -105,7 +120,7 @@ export default function SquadsView({
             >
                 <div className="relative flex min-w-0 items-center gap-3 md:gap-4">
                     <span
-                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold shadow-lg ring-2 ring-white/15 md:h-16 md:w-16 md:text-xl"
+                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-bold shadow-lg ring-2 ring-foreground/15 md:h-16 md:w-16 md:text-xl"
                         style={{ background: t.color, color: t.fg }}
                     >
                         {t.code}
@@ -115,7 +130,7 @@ export default function SquadsView({
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground/60">IPL 2027 squad</p>
                     </div>
                 </div>
-                <div className="relative grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-3 sm:flex sm:border-0 sm:pt-0">
+                <div className="relative grid grid-cols-3 divide-x divide-foreground/10 border-t border-foreground/10 pt-3 sm:flex sm:border-0 sm:pt-0">
                     <Stat label="Players" value={`${size}/${SQUAD_LIMIT}`} warn={size >= SQUAD_LIMIT} />
                     <Stat label="Overseas" value={`${os}/${OVERSEAS_LIMIT}`} warn={os >= OVERSEAS_LIMIT} />
                     <Stat label="Purse left" value={live ? formatLakhs(live.purse) : '—'} />
@@ -123,7 +138,7 @@ export default function SquadsView({
             </div>
 
             <div className="grid items-start gap-3 md:grid-cols-2">
-                <section className="rounded-2xl border border-border bg-card p-2">
+                <section className="min-w-0 rounded-2xl border border-border bg-card p-2">
                     <Heading icon={<Gavel className="h-4 w-4" />} label="Bought at auction" count={buys.length} extra={buys.length ? `spent ${formatLakhs(spent)}` : undefined} />
                     {buys.length === 0 ? (
                         <p className="px-2 py-6 text-center text-sm text-muted-foreground">No buys yet.</p>
@@ -135,7 +150,7 @@ export default function SquadsView({
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate font-medium">
                                             {b.name}
-                                            {b.os && <Globe2 className="ml-1 inline h-3 w-3 text-[#93c5fd]" aria-label="Overseas" />}
+                                            {b.os && <Globe2 className="ml-1 inline h-3 w-3 text-info" aria-label="Overseas" />}
                                         </span>
                                         <span className="block text-[11px] text-muted-foreground">{roleLabel(b.role) ?? ''}</span>
                                     </span>
@@ -145,7 +160,7 @@ export default function SquadsView({
                         </ul>
                     )}
                 </section>
-                <section className="rounded-2xl border border-border bg-card p-2">
+                <section className="min-w-0 rounded-2xl border border-border bg-card p-2">
                     <Heading icon={<Users className="h-4 w-4" />} label="Retained" count={kept.length} />
                     {retained ? (
                         kept.length ? (
@@ -172,9 +187,9 @@ export default function SquadsView({
 
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
     return (
-        <div className="px-3 first:pl-0 last:pr-0 sm:text-right md:px-5">
-            <p className="text-[10px] uppercase tracking-wider text-foreground/60">{label}</p>
-            <p className={cn('font-display text-xl font-bold tabular-nums md:text-2xl', warn && 'text-destructive')}>{value}</p>
+        <div className="min-w-0 px-3 first:pl-0 last:pr-0 sm:text-right md:px-5">
+            <p className="whitespace-nowrap text-[10px] uppercase tracking-wider text-foreground/60">{label}</p>
+            <p className={cn('whitespace-nowrap font-display text-xl font-bold tabular-nums md:text-2xl', warn && 'text-destructive')}>{value}</p>
         </div>
     );
 }

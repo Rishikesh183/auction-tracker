@@ -53,9 +53,9 @@ export function PlayerTags({ p }: { p: SquadPlayer }) {
     return (
         <>
             {p.is_captain && <span className="rounded bg-primary px-1 text-[10px] font-bold text-primary-foreground">C</span>}
-            {p.is_wk && <span className="rounded bg-[#3b82f6]/20 px-1 text-[10px] font-bold text-[#93c5fd]">WK</span>}
+            {p.is_wk && <span className="rounded bg-[#3b82f6]/20 px-1 text-[10px] font-bold text-info">WK</span>}
             {p.acquired_via === 'trade' && (
-                <span className="rounded bg-[#a855f7]/20 px-1 text-[10px] font-bold text-[#d8b4fe]">TRADE</span>
+                <span className="rounded bg-[#a855f7]/20 px-1 text-[10px] font-bold text-trade">TRADE</span>
             )}
             {p.country && <span className="text-[10px] font-medium text-muted-foreground">{p.country}</span>}
         </>
@@ -66,7 +66,7 @@ export const STATUS_STYLE: Record<DisplayStatus, { label: string; text: string; 
     retained: { label: 'Retained', text: 'text-success', bg: 'bg-success/15', dot: 'bg-success' },
     released: { label: 'Released', text: 'text-destructive', bg: 'bg-destructive/15', dot: 'bg-destructive' },
     pending: { label: 'Awaiting', text: 'text-muted-foreground', bg: 'bg-muted', dot: 'bg-muted-foreground' },
-    traded: { label: 'Traded', text: 'text-[#d8b4fe]', bg: 'bg-[#a855f7]/20', dot: 'bg-[#a855f7]' },
+    traded: { label: 'Traded', text: 'text-trade', bg: 'bg-[#a855f7]/20', dot: 'bg-[#a855f7]' },
 };
 
 export function StatusPill({ status, className }: { status: DisplayStatus; className?: string }) {

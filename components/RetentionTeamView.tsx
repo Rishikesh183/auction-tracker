@@ -35,7 +35,7 @@ export default function RetentionTeamView({ code, initial }: { code: string; ini
 
     const stats = [
         { label: 'Retained', value: String(sum.retainedOnly.length), tone: 'text-success' },
-        ...(sum.tradedIn.length ? [{ label: 'Traded in', value: String(sum.tradedIn.length), tone: 'text-[#d8b4fe]' }] : []),
+        ...(sum.tradedIn.length ? [{ label: 'Traded in', value: String(sum.tradedIn.length), tone: 'text-trade' }] : []),
         { label: 'Released', value: String(sum.released.length), tone: 'text-destructive' },
         { label: 'Retention spend', value: formatPrice(Math.round(sum.retainedSpend * 100) / 100), tone: 'text-foreground' },
         { label: 'Auction purse', value: purse == null ? 'TBA' : formatPrice(purse), tone: 'text-primary' },

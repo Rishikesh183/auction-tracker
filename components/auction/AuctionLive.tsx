@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
+import stadium from '@/public/images/stadium_image.png';
 import { ArrowRight, CalendarDays, ExternalLink, ImageDown, MessageCircle, Radio, Shirt, Users, Volume2, VolumeX } from 'lucide-react';
 import { useResultSounds, useSoundPref } from '@/lib/auctionSound';
 import dynamic from 'next/dynamic';
@@ -31,6 +33,15 @@ function Countdown() {
         { label: 'Minutes', value: c?.m ?? 0 },
         { label: 'Seconds', value: c?.s ?? 0 },
     ];
+    // Past the date but the admin has not started it yet: no row of zeros
+    if (c?.done) {
+        return (
+            <div className="mx-auto w-full max-w-lg rounded-xl border border-border bg-card px-4 py-6 text-center">
+                <p className="font-display text-3xl font-bold uppercase tracking-wide">Starting any moment</p>
+                <p className="mt-1 text-sm text-muted-foreground">Stay on this page: the first player appears here by itself.</p>
+            </div>
+        );
+    }
     return (
         <div className="mx-auto grid w-full max-w-lg grid-cols-4 gap-px overflow-hidden rounded-xl border border-border bg-border">
             {units.map((u) => (
@@ -130,11 +141,12 @@ function Stats({ results }: { results: Record<string, LiveResult> }) {
         { label: 'Top buy', value: top ? formatLakhs(top) : '—', tone: 'text-foreground' },
     ];
     return (
-        <div className="mt-4 grid grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card/80 backdrop-blur">
+        // 2 x 2 on phones: "₹864.96 Cr" does not fit a quarter of a phone screen
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
             {items.map((s) => (
-                <div key={s.label} className="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
-                    <p className="truncate text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
-                    <p className={cn('truncate font-display text-xl font-bold tabular-nums sm:text-3xl', s.tone)}>{s.value}</p>
+                <div key={s.label} className="min-w-0 bg-card px-3 py-2 sm:px-4 sm:py-3">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">{s.label}</p>
+                    <p className={cn('whitespace-nowrap font-display text-2xl font-bold tabular-nums sm:text-3xl', s.tone)}>{s.value}</p>
                 </div>
             ))}
         </div>
@@ -181,7 +193,20 @@ function Board() {
 
     return (
         <div className="relative">
-        <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[360px]" />
+        {/* Stadium backdrop behind the title and stats, fading into the page */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[300px] overflow-hidden sm:h-[340px] md:h-[380px]">
+            <Image
+                src={stadium}
+                alt=""
+                fill
+                priority
+                placeholder="blur"
+                sizes="100vw"
+                className="stadium-photo object-cover object-[75%_20%] opacity-60 md:object-[center_30%]"
+            />
+            <div className="absolute inset-0 bg-linear-to-r from-background via-background/60 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-background to-transparent" />
+        </div>
         <div className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div>
@@ -232,7 +257,7 @@ function Board() {
                 </div>
             </div>
 
-            {meta.msg && <div className="mt-4 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium">{meta.msg}</div>}
+            {meta.msg && <div className="mt-4 break-words rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium [overflow-wrap:anywhere]">{meta.msg}</div>}
             {error && !loaded && <p className="mt-4 text-sm text-destructive">Could not connect: {error}</p>}
 
             {started && <Stats results={results} />}
@@ -304,7 +329,7 @@ function Board() {
                                         title="Download or share this player's card"
                                     >
                                         <ImageDown className="h-3.5 w-3.5" />
-                                        Card
+                                        <span className="hidden sm:inline">Card</span>
                                     </button>
                                 )}
                             />

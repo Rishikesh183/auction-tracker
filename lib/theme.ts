@@ -1,33 +1,26 @@
-// Accent themes for the header theme picker. CSS lives in app/globals.css
-// (:root[data-theme="..."]); gold is the default and sets no attribute.
+// Light / dark mode. Dark is the default (no attribute); light sets
+// <html data-theme="light">. CSS tokens live in app/globals.css.
 
-export const THEMES = [
-    { id: 'gold', label: 'Gold', swatch: '#f2b33d' },
-    { id: 'ocean', label: 'Ocean', swatch: '#4ea8f5' },
-    { id: 'violet', label: 'Violet', swatch: '#a78bfa' },
-    { id: 'teal', label: 'Teal', swatch: '#2dd4bf' },
-] as const;
-
-export type ThemeId = (typeof THEMES)[number]['id'];
+export type Mode = 'dark' | 'light';
 
 export const THEME_KEY = 'cm-theme';
-export const DEFAULT_THEME: ThemeId = 'gold';
 
-export function isThemeId(v: unknown): v is ThemeId {
-    return THEMES.some((t) => t.id === v);
+/** Browser UI colour (address bar on phones) per mode: the page background. */
+const THEME_COLOR: Record<Mode, string> = { dark: '#0a0b0d', light: '#f4f5f7' };
+
+export function readMode(): Mode {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 }
 
-/** Apply to <html> without persisting. */
-export function applyTheme(id: ThemeId) {
+export function applyMode(mode: Mode) {
     const root = document.documentElement;
-    if (id === DEFAULT_THEME) root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', id);
+    if (mode === 'light') root.setAttribute('data-theme', 'light');
+    else root.removeAttribute('data-theme');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[mode]);
 }
 
 /**
- * Runs inline in <head> before first paint so a saved theme never flashes gold.
- * Kept tiny and self-contained; unknown values are ignored.
+ * Runs inline in <head> before first paint so a saved light mode never flashes dark.
+ * The theme-color meta may not exist yet at that point, so it is synced again on load.
  */
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t&&t!==${JSON.stringify(
-    DEFAULT_THEME
-)}&&${JSON.stringify(THEMES.map((t) => t.id))}.indexOf(t)>-1)document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
+export const THEME_INIT_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==='light'){document.documentElement.setAttribute('data-theme','light');document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',${JSON.stringify(THEME_COLOR.light)})})}}catch(e){}`;
