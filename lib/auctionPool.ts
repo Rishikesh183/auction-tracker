@@ -7,8 +7,8 @@ import type { Role } from './auction';
 // The JSON is ~50 KB: the admin console imports it directly; the public page loads it
 // only when a viewer opens the Players tab (loadAuctionPool).
 //
-// Photos: drop <name-slug>.webp into public/players/AUCTION/ (e.g. bevon-jacobs.webp);
-// until then everyone gets the default silhouette.
+// Photos: drop <name-slug>.webp into public/players/AUCTION/ (e.g. bevon-jacobs.webp), or upload
+// them at /admin/photos and run `npm run photos:pull`. Until then everyone gets the default silhouette.
 
 export type Capped = 'C' | 'U' | 'A';
 

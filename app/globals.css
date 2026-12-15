@@ -151,3 +151,8 @@
     animation: none;
   }
 }
+
+/* Admin photo cropper: checkerboard behind transparent pixels */
+.photo-checker {
+  background: repeating-conic-gradient(#2a2d33 0 25%, #1c1e23 0 50%) 0 0 / 20px 20px;
+}
