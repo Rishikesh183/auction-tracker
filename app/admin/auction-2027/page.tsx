@@ -130,6 +130,9 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                     <Button asChild variant="ghost" size="sm">
                         <Link href="/admin/retention">Retention control</Link>
                     </Button>
+                    <Button asChild variant="ghost" size="sm">
+                        <Link href="/admin/photos">Photos</Link>
+                    </Button>
                     <Button onClick={() => ctx.logout()} variant="ghost" size="sm">
                         Log out
                     </Button>

@@ -50,3 +50,6 @@ ui-debug.log
 .firebase/
 # service account keys: never commit
 *-firebase-adminsdk-*.json
+
+# photos replaced by `npm run photos:pull`
+.photo-backup/
