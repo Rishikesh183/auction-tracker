@@ -216,8 +216,8 @@ function Board() {
                 sizes="100vw"
                 className="stadium-photo object-cover object-[75%_20%] opacity-60 md:object-[center_30%]"
             />
-            <div className="absolute inset-0 bg-linear-to-r from-background via-background/60 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-background to-transparent" />
+            <div className="photo-fade absolute inset-0 bg-linear-to-r from-background via-background/60 to-transparent" />
+            <div className="photo-fade absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-background to-transparent" />
         </div>
         <div
             className="relative mx-auto max-w-[1500px] px-4 py-6 md:px-8 md:py-8"

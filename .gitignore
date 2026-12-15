@@ -53,3 +53,5 @@ ui-debug.log
 
 # photos replaced by `npm run photos:pull`
 .photo-backup/
+# extra build dirs (NEXT_DIST_DIR=.next-xxx for local checks)
+/.next-*/

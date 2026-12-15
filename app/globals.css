@@ -207,7 +207,25 @@
   filter: invert(1) brightness(1.04);
 }
 
+/* Light mode: the hero photos are dark. Fading them with background-coloured overlays
+   leaves a grey haze, so fade the photo itself to transparent with a mask instead. */
+:root[data-theme="light"] .photo-fade {
+  display: none;
+}
+:root[data-theme="light"] .hero-photo {
+  mask-image: linear-gradient(to right, transparent, #000 60%), linear-gradient(to top, transparent, #000 45%);
+  mask-composite: intersect;
+}
+/* Phones: the trophy sits behind the headline, so keep it to the right edge and faint */
+@media (max-width: 639px) {
+  :root[data-theme="light"] .hero-photo {
+    opacity: 0.35;
+    mask-image: linear-gradient(to right, transparent 35%, #000 85%), linear-gradient(to top, transparent, #000 45%);
+  }
+}
 /* Light mode: the night-stadium photo behind the auction title, kept faint */
 :root[data-theme="light"] .stadium-photo {
-  opacity: 0.28;
+  opacity: 0.35;
+  mask-image: linear-gradient(to right, transparent 10%, #000 70%), linear-gradient(to top, transparent, #000 60%);
+  mask-composite: intersect;
 }

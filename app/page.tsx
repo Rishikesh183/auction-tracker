@@ -75,7 +75,7 @@ export default function Home() {
         <div className="relative">
             {/* Hero: trophy photo on the right, fading into the page on the left and bottom */}
             <section className="relative isolate overflow-hidden">
-                <div aria-hidden className="absolute inset-y-0 right-0 -z-10 w-full sm:w-[65%] lg:w-[min(68%,62rem)]">
+                <div aria-hidden className="hero-photo absolute inset-y-0 right-0 -z-10 w-full sm:w-[65%] lg:w-[min(68%,62rem)]">
                     <Image
                         src={trophy}
                         alt=""
@@ -86,9 +86,9 @@ export default function Home() {
                         className="object-cover object-[78%_30%] sm:object-[85%_20%] lg:object-[85%_8%]"
                     />
                     {/* fades use the theme background, so they match every theme */}
-                    <div className="absolute inset-0 bg-linear-to-r from-background via-background/75 to-background/10 sm:via-background/50 sm:to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-background to-transparent" />
-                    <div className="absolute inset-x-0 top-0 h-16 bg-linear-to-b from-background/70 to-transparent" />
+                    <div className="photo-fade absolute inset-0 bg-linear-to-r from-background via-background/75 to-background/10 sm:via-background/50 sm:to-transparent" />
+                    <div className="photo-fade absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-background to-transparent" />
+                    <div className="photo-fade absolute inset-x-0 top-0 h-16 bg-linear-to-b from-background/70 to-transparent" />
                 </div>
 
                 <div className="mx-auto flex min-h-[340px] max-w-7xl flex-col justify-center px-4 pb-10 pt-8 sm:min-h-[400px] md:min-h-[460px] md:px-8 md:pb-16 md:pt-12">
