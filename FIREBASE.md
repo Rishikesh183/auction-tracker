@@ -69,7 +69,12 @@ Code: `lib/auction.ts` (types, money helpers, bid increments), `lib/auctionAdmin
 
 - Everything is denied unless a rule allows it.
 - `live/*`: anyone can read. Only tokens with `admin: true` can write. Every field is type- and length-checked, and unknown fields are rejected.
-- `chat/{id}`: anyone can read. To write you must be signed in, the chat must be open (`live/meta/chat`), you must not be banned, you can only create (not edit), `uid` must be yours, `at` must be the server time, and the same write must move `rate/{uid}` forward by **≥ 3 s**. Admins can delete messages, or the whole chat.
+- `chat/{id}`: anyone can read. To write you must be signed in, the chat must be open (`live/meta/chat`), you must not be banned, you can only create (not edit), `uid` must be yours, `at` must be the server time, and the same write must:
+  - move `rate/{uid}` forward by **≥ 3 s** (or the admin's slow mode, `live/meta/slow`, 3–120 s);
+  - move `chatTick` forward by **≥ 200 ms**: at most 5 messages a second across the whole chat, a hard cap on cost;
+  - come from an account that joined (`joined/{uid}`, write-once, server time) **≥ 15 s** earlier, so throwaway accounts are slow;
+  - contain no link (`http`, `www.`, `bit.ly`, `x.com`, …) and no reserved name (admin, cricmawa, moderator, official).
+  Admins skip the join wait, slow mode, link and name checks. Admins can delete messages, or the whole chat.
 - `rate/{uid}`: only your own, never deleted, only forward by ≥ 3 s.
 - `bans`: admins only.
 
@@ -86,9 +91,11 @@ The rules in the Firebase console are what actually runs: a code change does not
 
 - Viewers load the newest **200** messages (`limitToLast(200)`) and get new ones live. The listener runs only while the chat panel is open (closed by default on phones).
 - **Old messages are deleted automatically**: while any admin console is open, `pruneChat()` runs 5 s after it opens and then every 60 s, keeping the newest 200 and deleting the rest in batches of 500. If no console is open, nothing is pruned, but viewers still only download 200, so cost doesn't change; the next console open catches up.
-- Rate limit: one message per 3 s per user, enforced by the rules (the button countdown is only cosmetic).
+- Rate limits (enforced by the rules; the page only explains them): one message per 3 s per person (**Chat speed** in the console raises it to 10/30/60 s), 5 messages/s across all of chat, a 15 s wait for new accounts, no links, no reserved names, and the page refuses sending the same text twice in a row.
+- Worst-case chat cost is capped by the 5 msg/s limit: about 1.4 GB/h ≈ $1.4/h even under a flood (500 viewers, all with chat open).
+- If anything in chat fails (rules, anonymous sign-in off, network, bad data), the panel says **Chat is closed right now** and the auction page carries on. Bids use their own listener.
 - Moderation (console chat panel, hover a message): 🗑 delete, ⛔ mute that user (`bans/{uid}`).
-- **Spam playbook:** 1) untick **Chat open** (stops all new messages at once); 2) mute the worst uids; 3) **Clear chat** if needed; 4) reopen.
+- **Spam playbook:** 1) **Chat speed** 30 s or 60 s; 2) still bad: untick **Chat open** (stops all new messages at once); 3) mute the worst uids; 4) **Clear chat** if needed; 5) reopen, speed back to Normal.
 
 ## 7. Cost
 
