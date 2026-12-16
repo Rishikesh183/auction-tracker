@@ -37,7 +37,7 @@ export const RETENTION_LIVE_AT = new Date('2026-11-17T18:00:00+05:30');
 /** IPL 2027 auction day (IST). */
 export const AUCTION_2027_AT = new Date('2026-12-16T00:00:00+05:30');
 /** After this the home page stops calling the auction live and points to the results instead. */
-export const AUCTION_2027_OVER_AT = new Date('2026-12-18T00:00:00+05:30');
+export const AUCTION_2027_OVER_AT = new Date('2026-12-16T18:00:00+05:30');
 
 export const SQUAD_LIMIT = 25;
 export const OVERSEAS_LIMIT = 8;

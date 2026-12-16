@@ -4,6 +4,7 @@
 //   npm run fb -- anon       enable Anonymous sign-in (chat)
 //   npm run fb -- seed       live/teams + live/meta from Supabase (purse, retained squad, overseas)
 //   npm run fb -- status     print what is in live/ and compare teams with Supabase
+//   npm run fb -- snapshot   freeze live/results + live/teams into lib/auction-2027-final.json (after the auction)
 //   npm run fb -- reset      clear live/current, live/results, chat, rate (after tests), keeps teams/meta
 //
 // Uses the admin credential: it bypasses the security rules. Double-check before running on auction day.
@@ -124,6 +125,20 @@ if (cmd === 'rules') {
         process.exit(1);
     }
     console.log('anonymous sign-in enabled:', d.signIn?.anonymous?.enabled === true);
+} else if (cmd === 'snapshot') {
+    // Freeze the finished auction into the repo (home page stats + stats card read this file, not Firebase)
+    const [results, teams, startTeams] = await Promise.all([rtdb(token, 'GET', 'live/results'), rtdb(token, 'GET', 'live/teams'), teamsFromSupabase()]);
+    const keep = (r) => ({ name: r.name, status: r.status, team: r.team ?? null, price: r.price ?? null, base: r.base ?? null, role: r.role ?? null, os: !!r.os, set: r.set ?? null, at: r.at });
+    const out = {
+        takenAt: new Date().toISOString(),
+        results: Object.fromEntries(Object.entries(results ?? {}).sort(([, a], [, b]) => a.at - b.at).map(([pid, r]) => [pid, keep(r)])),
+        teams,
+        start: startTeams.teams,
+    };
+    const file = new URL('../lib/auction-2027-final.json', import.meta.url);
+    fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
+    const all = Object.values(out.results);
+    console.log(`snapshot: ${all.filter((r) => r.status === 'sold').length} sold, ${all.filter((r) => r.status === 'unsold').length} unsold -> lib/auction-2027-final.json`);
 } else if (cmd === 'seed') {
     const { teams, missing } = await teamsFromSupabase();
     const meta = (await rtdb(token, 'GET', 'live/meta')) ?? { state: 'pre', chat: true };
