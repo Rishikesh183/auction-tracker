@@ -5,7 +5,7 @@
 //   npm run photos:pull -- --dry-run    only show what would change
 //   npm run photos:pull -- --dest <dir> write somewhere else (testing); skips the manifest
 //
-// Downloads are shrunk with photo-shrink.mjs (768 px) before they are compared and written;
+// Downloads are shrunk with photo-shrink.mjs (1024 px max) before they are compared and written;
 // the full-size originals stay in the bucket.
 //
 // Safe to re-run: unchanged files are skipped. A file it would overwrite, or a photo of the
