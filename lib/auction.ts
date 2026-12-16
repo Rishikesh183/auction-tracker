@@ -138,8 +138,24 @@ export const lakhsToCr = (l: number) => Math.round(l) / 100;
 export const crToLakhs = (cr: number) => Math.round(Number(cr) * 100);
 
 /** 50 -> "₹50 L", 125 -> "₹1.25 Cr", 1000 -> "₹10 Cr" */
+/**
+ * The bid a team is holding right now (lakhs), 0 if none. While a player is on the block the
+ * leading team's purse is shown with this set aside; another team bidding releases it, and on
+ * "sold" the real deduction (same atomic write that ends the bidding) takes over.
+ */
+export function heldBid(code: string, c: LiveCurrent | null | undefined): number {
+    return c && c.status === 'bidding' && c.team === code && c.n > 0 ? c.bid : 0;
+}
+
+/** Purse to show for a team: committed purse minus any bid it's currently holding. */
+export function livePurse(code: string, t: LiveTeam | null | undefined, c: LiveCurrent | null | undefined): number | null {
+    return t ? t.purse - heldBid(code, c) : null;
+}
+
 export function formatLakhs(l: number | null | undefined): string {
     const n = Math.round(Number(l) || 0);
+    // a team that bid past its purse: "-₹40 L", not "₹-40 L"
+    if (n < 0) return `-${formatLakhs(-n)}`;
     if (n < 100) return `₹${n} L`;
     return `₹${(n / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })} Cr`;
 }

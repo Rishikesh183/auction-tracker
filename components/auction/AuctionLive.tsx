@@ -315,7 +315,7 @@ function Board() {
                     {tab === 'players' ? (
                         <PlayersList results={results} current={current} />
                     ) : tab === 'squads' ? (
-                        <SquadsView results={results} teams={teams} team={squadTeam} onTeam={setSquadTeam} />
+                        <SquadsView results={results} teams={teams} current={current} team={squadTeam} onTeam={setSquadTeam} />
                     ) : (
                         <>
                             {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
@@ -331,7 +331,7 @@ function Board() {
                             </div>
                             <TeamPurses
                                 teams={teams}
-                                active={current?.status === 'bidding' ? current.team : null}
+                                current={current}
                                 onPick={(code) => {
                                     setSquadTeam(code);
                                     showTab('squads');

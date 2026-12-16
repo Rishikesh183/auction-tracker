@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownUp, Gavel, Globe2 } from 'lucide-react';
 import { TEAMS, getTeam, OVERSEAS_LIMIT, SQUAD_LIMIT } from '@/lib/teams';
-import { ROLES, formatLakhs, sortedResults, type LiveCurrent, type LiveResult, type LiveTeam } from '@/lib/auction';
+import { ROLES, formatLakhs, heldBid, livePurse, sortedResults, type LiveCurrent, type LiveResult, type LiveTeam } from '@/lib/auction';
 import type { BidStep } from '@/lib/useAuction';
 import PlayerAvatar, { photoKeyForName } from '@/components/PlayerAvatar';
 import { TeamChip } from '@/components/retention';
@@ -170,7 +170,8 @@ export function CurrentPlayer({ c, trail }: { c: LiveCurrent | null; trail: BidS
 }
 
 /** Purse left, squad size and overseas count for all 10 teams. */
-export function TeamPurses({ teams, active, onPick }: { teams: Record<string, LiveTeam>; active?: string | null; onPick?: (code: string) => void }) {
+export function TeamPurses({ teams, current, onPick }: { teams: Record<string, LiveTeam>; current?: LiveCurrent | null; onPick?: (code: string) => void }) {
+    const active = current?.status === 'bidding' ? current.team : null;
     const seeded = Object.keys(teams).length > 0;
     return (
         <div className="grid grid-cols-5 gap-1 min-[400px]:gap-1.5 sm:gap-2">
@@ -178,10 +179,13 @@ export function TeamPurses({ teams, active, onPick }: { teams: Record<string, Li
                 const s = teams[t.code];
                 const Box = onPick ? 'button' : 'div';
                 const bidding = active === t.code;
+                const held = heldBid(t.code, current);
+                const purse = livePurse(t.code, s, current);
                 return (
                     <Box
                         key={t.code}
-                        {...(onPick ? { type: 'button' as const, onClick: () => onPick(t.code), title: `See the ${t.name} squad` } : {})}
+                        {...(onPick ? { type: 'button' as const, onClick: () => onPick(t.code) } : {})}
+                        title={held && s ? `${formatLakhs(s.purse)} before this bid; ${formatLakhs(held)} is on hold until the hammer` : onPick ? `See the ${t.name} squad` : undefined}
                         className={cn(
                             'relative min-w-0 overflow-hidden rounded-xl border bg-card p-1 text-left transition-colors min-[400px]:p-1.5 sm:p-2.5',
                             bidding ? 'border-primary ring-1 ring-primary' : 'border-border',
@@ -200,12 +204,19 @@ export function TeamPurses({ teams, active, onPick }: { teams: Record<string, Li
                             )}
                             {bidding && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary sm:hidden" />}
                         </div>
-                        <p className="mt-1 whitespace-nowrap font-display text-[12px] font-bold tabular-nums leading-tight min-[400px]:text-[15px] sm:mt-1.5 sm:text-xl">
-                            {seeded && s ? (
+                        <p
+                            className={cn(
+                                'mt-1 whitespace-nowrap font-display text-[12px] font-bold tabular-nums leading-tight transition-colors min-[400px]:text-[15px] sm:mt-1.5 sm:text-xl',
+                                held > 0 && 'text-primary',
+                                purse != null && purse < 0 && 'text-destructive'
+                            )}
+                        >
+                            {seeded && purse != null ? (
                                 <>
                                     {/* the ₹ sign drops on the narrowest phones so "47.45 Cr" still fits */}
+                                    {purse < 0 && '-'}
                                     <span className="max-[399px]:hidden">₹</span>
-                                    {formatLakhs(s.purse).slice(1)}
+                                    {formatLakhs(Math.abs(purse)).slice(1)}
                                 </>
                             ) : (
                                 '—'
