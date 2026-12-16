@@ -1,6 +1,7 @@
 'use client';
 
-import { SOCIAL_LINKS } from '@/lib/socialLinks';
+import { Gamepad2 } from 'lucide-react';
+import { GAME_LINK, SOCIAL_LINKS } from '@/lib/socialLinks';
 import { FollowButton, SocialIcon } from './FollowUs';
 
 export default function Footer() {
@@ -11,7 +12,16 @@ export default function Footer() {
                     © {new Date().getFullYear()} Cricmawa · made by fans, for fans
                 </p>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                    <a
+                        href={GAME_LINK.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-full border border-primary/50 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                    >
+                        <Gamepad2 className="h-4 w-4" />
+                        {GAME_LINK.label}
+                    </a>
                     <FollowButton />
                     <div className="flex items-center gap-1.5">
                         {SOCIAL_LINKS.map((l) => (
