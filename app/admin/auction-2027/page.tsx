@@ -22,6 +22,8 @@ import {
     CHAT_SLOW_OPTIONS,
     crToLakhs,
     formatLakhs,
+    heldBid,
+    livePurse,
     nextBid,
     playerId,
     type LiveCurrent,
@@ -289,7 +291,7 @@ function Console({ ctx }: { ctx: AdminCtx }) {
                                     <ShowControls meta={meta} />
                                 </div>
                                 <div className={cn(deskTab !== 'teams' && 'lg:hidden')}>
-                                    <TeamsCard teams={teams} squads={squads} />
+                                    <TeamsCard teams={teams} current={current} squads={squads} />
                                 </div>
                                 <div className={cn(deskTab !== 'chat' && 'lg:hidden')}>
                                     <ChatPanel
@@ -482,8 +484,17 @@ function BidPanel({
     };
 
     const undo = () => {
+        if (busy) return;
+        // After the hammer, undo means undo the result: money back, bidding reopens at the last
+        // bid. (Replaying the bid history here used to reopen a sold player with the team still charged.)
+        if (!bidding) {
+            const r = state.results[c.pid];
+            if (r && confirm(`Undo the ${r.status === 'sold' ? `sale of ${c.name} to ${r.team} for ${formatLakhs(r.price)}` : `UNSOLD for ${c.name}`}? Bidding reopens.`))
+                void act('Undo result', () => revertResult(c.pid, r, c));
+            return;
+        }
         const prev = history[history.length - 1];
-        if (!prev || busy) return;
+        if (!prev) return;
         setHistory((h) => h.slice(0, -1));
         void act('Undo bid', () => setBid(prev.bid, prev.team, prev.n));
     };
@@ -503,7 +514,7 @@ function BidPanel({
     const unsold = () => {
         if (busy || !bidding) return;
         if (c.n > 0 && !confirm(`${c.n} bid(s) placed. Mark ${c.name} UNSOLD anyway?`)) return;
-        void act('Unsold', () => markUnsold(c)).then((ok) => ok && onResult(c.pid));
+        void act('Unsold', () => markUnsold(c, state.results[c.pid])).then((ok) => ok && onResult(c.pid));
     };
 
     // Keyboard (not while typing): 1–0 team bids, Q–I raise, Esc normal raise, S sold, U unsold, Z / Ctrl+Z undo
@@ -839,7 +850,7 @@ function ShowControls({ meta }: { meta: LiveMeta }) {
     );
 }
 
-function TeamsCard({ teams, squads }: { teams: Record<string, LiveTeam>; squads: ReturnType<typeof useSquads> }) {
+function TeamsCard({ teams, current, squads }: { teams: Record<string, LiveTeam>; current: LiveCurrent | null; squads: ReturnType<typeof useSquads> }) {
     const { players, purses, loading } = squads;
     const [busy, setBusy] = useState(false);
 
@@ -878,12 +889,19 @@ function TeamsCard({ teams, squads }: { teams: Record<string, LiveTeam>; squads:
                     <tbody>
                         {TEAMS.map((t) => {
                             const s = teams[t.code];
+                            const held = heldBid(t.code, current);
+                            const purse = livePurse(t.code, s, current);
                             return (
                                 <tr key={t.code} className="border-b border-border last:border-0">
                                     <td className="py-1">
                                         <TeamChip code={t.code} />
                                     </td>
-                                    <td className="py-1 text-right font-semibold">{s ? formatLakhs(s.purse) : '—'}</td>
+                                    <td
+                                        className={cn('py-1 text-right font-semibold', held > 0 && 'text-primary', purse != null && purse < 0 && 'text-destructive')}
+                                        title={held && s ? `${formatLakhs(s.purse)} before this bid; ${formatLakhs(held)} on hold` : undefined}
+                                    >
+                                        {purse != null ? formatLakhs(purse) : '—'}
+                                    </td>
                                     <td className={cn('py-1 text-right', s && s.n >= SQUAD_LIMIT && 'text-destructive')}>{s ? `${s.n}/${SQUAD_LIMIT}` : ''}</td>
                                     <td className={cn('py-1 text-right', s && s.os >= OVERSEAS_LIMIT && 'text-destructive')}>
                                         {s ? `${s.os}/${OVERSEAS_LIMIT} OS` : ''}

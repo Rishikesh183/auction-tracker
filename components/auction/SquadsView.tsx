@@ -1,14 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Gavel, Globe2, Users } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { Gavel, Globe2, ImageDown, Users } from 'lucide-react';
 import { Spinner } from '@/components/Skeletons';
 import PlayerAvatar, { photoKeyForName } from '@/components/PlayerAvatar';
 import { PlayerRow } from '@/components/retention';
 import { byOrder, type SquadPlayer } from '@/lib/squads';
 import { OVERSEAS_LIMIT, SQUAD_LIMIT, TEAMS } from '@/lib/teams';
-import { ROLES, formatLakhs, sortedResults, type LiveResult, type LiveTeam } from '@/lib/auction';
+import { ROLES, formatLakhs, heldBid, livePurse, sortedResults, type LiveCurrent, type LiveResult, type LiveTeam } from '@/lib/auction';
+import type { SquadCardData } from '@/lib/squadCard';
 import { cn } from '@/lib/utils';
+
+// card renderer + fonts load on the first tap of "Squad card"
+const SquadCard = dynamic(() => import('./SquadCard'), { ssr: false });
 
 // Full IPL 2027 squads: players each team kept at retention (incl. trades) + who they
 // bought at this auction. Retentions come from the CDN-cached /api/squads snapshot,
@@ -29,16 +34,19 @@ const roleLabel = (r?: string | null) => ROLES.find((x) => x.code === r)?.label;
 export default function SquadsView({
     results,
     teams,
+    current,
     team,
     onTeam,
 }: {
     results: Record<string, LiveResult>;
     teams: Record<string, LiveTeam>;
+    current?: LiveCurrent | null;
     team: string;
     onTeam: (code: string) => void;
 }) {
     const [retained, setRetained] = useState<SquadPlayer[] | null>(null);
     const [failed, setFailed] = useState(false);
+    const [cardOpen, setCardOpen] = useState(false);
 
     useEffect(() => {
         let alive = true;
@@ -77,6 +85,28 @@ export default function SquadsView({
     const size = countFor(t.code) ?? 0;
     const os = retained ? kept.filter((p) => p.country).length + buys.filter((b) => b.os).length : (live?.os ?? 0);
     const spent = buys.reduce((s, b) => s + (b.price ?? 0), 0);
+    const held = heldBid(t.code, current);
+    const purse = livePurse(t.code, live, current);
+
+    // squad card: bought (costliest first) then retained (board order); photo = captain,
+    // else the costliest player overall
+    const cardData = (): SquadCardData => {
+        const cap = kept.find((p) => p.is_captain);
+        const byPrice = [
+            ...buys.map((b) => ({ name: b.name, lakhs: b.price ?? 0, key: photoKeyForName(b.name) })),
+            ...kept.map((p) => ({ name: p.player_name, lakhs: Math.round(p.price * 100), key: p.photo_key ?? photoKeyForName(p.player_name) })),
+        ].sort((a, b) => b.lakhs - a.lakhs);
+        const keys = [cap ? (cap.photo_key ?? photoKeyForName(cap.player_name)) : null, ...byPrice.map((x) => x.key)].filter((k): k is string => Boolean(k));
+        return {
+            team: t.code,
+            purse: live ? live.purse : null,
+            photoKeys: [...new Set(keys)],
+            players: [
+                ...buys.map((b) => ({ name: b.name, price: b.price ?? 0, os: Boolean(b.os), bought: true, role: b.role ?? null })),
+                ...kept.map((p) => ({ name: p.player_name, price: Math.round(p.price * 100), os: Boolean(p.country), captain: p.is_captain })),
+            ],
+        };
+    };
 
     return (
         <div className="space-y-3">
@@ -128,12 +158,28 @@ export default function SquadsView({
                     <div className="min-w-0">
                         <h2 className="font-display text-2xl font-bold uppercase leading-none tracking-wide md:text-4xl">{t.name}</h2>
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-foreground/60">IPL 2027 squad</p>
+                        <button
+                            type="button"
+                            onClick={() => setCardOpen(true)}
+                            disabled={!retained}
+                            title={retained ? 'Download a share card of this squad' : 'Loading the squad…'}
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-foreground/20 bg-background/40 px-2.5 py-1 text-xs font-semibold transition hover:bg-background/70 disabled:opacity-50"
+                        >
+                            <ImageDown className="h-3.5 w-3.5" />
+                            Squad card
+                        </button>
                     </div>
                 </div>
                 <div className="relative grid grid-cols-3 divide-x divide-foreground/10 border-t border-foreground/10 pt-3 sm:flex sm:border-0 sm:pt-0">
                     <Stat label="Players" value={`${size}/${SQUAD_LIMIT}`} warn={size >= SQUAD_LIMIT} />
                     <Stat label="Overseas" value={`${os}/${OVERSEAS_LIMIT}`} warn={os >= OVERSEAS_LIMIT} />
-                    <Stat label="Purse left" value={live ? formatLakhs(live.purse) : '—'} />
+                    <Stat
+                        label="Purse left"
+                        value={purse != null ? formatLakhs(purse) : '—'}
+                        warn={purse != null && purse < 0}
+                        hot={held > 0}
+                        note={held > 0 ? `${formatLakhs(held)} on hold` : undefined}
+                    />
                 </div>
             </div>
 
@@ -181,15 +227,17 @@ export default function SquadsView({
                     )}
                 </section>
             </div>
+            {cardOpen && retained && <SquadCard data={cardData()} onClose={() => setCardOpen(false)} />}
         </div>
     );
 }
 
-function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+function Stat({ label, value, warn, hot, note }: { label: string; value: string; warn?: boolean; hot?: boolean; note?: string }) {
     return (
         <div className="min-w-0 px-3 first:pl-0 last:pr-0 sm:text-right md:px-5">
             <p className="whitespace-nowrap text-[10px] uppercase tracking-wider text-foreground/60">{label}</p>
-            <p className={cn('whitespace-nowrap font-display text-xl font-bold tabular-nums md:text-2xl', warn && 'text-destructive')}>{value}</p>
+            <p className={cn('whitespace-nowrap font-display text-xl font-bold tabular-nums md:text-2xl', hot && 'text-primary', warn && 'text-destructive')}>{value}</p>
+            {note && <p className="whitespace-nowrap text-[10px] text-foreground/60">{note}</p>}
         </div>
     );
 }

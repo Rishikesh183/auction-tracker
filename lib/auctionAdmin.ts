@@ -147,9 +147,14 @@ export async function editSale(pid: string, r: LiveResult, team: string, price: 
     await m.update(m.ref(db), patch);
 }
 
-export async function markUnsold(c: LiveCurrent) {
+/**
+ * Hammer down, no sale. `prev` = this player's existing result: if he had been sold earlier
+ * (result undone back to bidding, or brought back by mistake) that team gets its money back.
+ */
+export async function markUnsold(c: LiveCurrent, prev?: LiveResult) {
     const { db, m } = await getDb();
     await m.update(m.ref(db), {
+        ...(prev?.status === 'sold' && prev.team ? teamPatch(m, [{ team: prev.team, price: prev.price ?? 0, os: Boolean(prev.os), sign: -1 }]) : {}),
         'live/current/status': 'unsold',
         'live/current/bid': 0,
         'live/current/team': null,

@@ -48,16 +48,16 @@ export interface CardData {
 }
 
 const ROLE: Record<string, string> = { BAT: 'Batter', BOWL: 'Bowler', AR: 'All-rounder', WK: 'Wicketkeeper' };
-const BG = '#090d15';
-const WHITE = '#ffffff';
-const MUTED = '#9aa3b2';
+export const BG = '#090d15';
+export const WHITE = '#ffffff';
+export const MUTED = '#9aa3b2';
 const BRAND_GOLD = '#f2b33d';
 
 // ---- team palettes ------------------------------------------------------------------
 // box = the big "team name" box (team's main colour); accent = price, chip, highlighted tile,
 // header rules (must read on dark navy); sec = "SOLD TO" label, box edge, name bar.
 
-interface Style {
+export interface Style {
     glow: string;
     box: string;
     boxInk: string;
@@ -82,7 +82,7 @@ const STYLES: Record<string, Style> = {
 
 const UNSOLD_STYLE: Style = { glow: '#5b606a', box: '#e0553f', boxInk: WHITE, accent: '#c9ced6', accentInk: '#0b0b0b', sec: '#4b505a', secInk: WHITE };
 
-function styleFor(team: TeamMeta | undefined): Style {
+export function styleFor(team: TeamMeta | undefined): Style {
     if (!team) return UNSOLD_STYLE;
     return STYLES[team.code] ?? { glow: team.color, box: team.color, boxInk: team.fg, accent: team.accent, accentInk: '#0b0b0b', sec: team.accent, secInk: '#0b0b0b' };
 }
@@ -91,7 +91,7 @@ function styleFor(team: TeamMeta | undefined): Style {
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
     let p = images.get(src);
     if (!p) {
         p = new Promise((resolve) => {
@@ -117,7 +117,7 @@ async function playerImage(name: string) {
     return loadImage(src);
 }
 
-interface Fonts {
+export interface Fonts {
     /** Anton: surname, price, ghost code */
     head: string;
     /** Inter (heavy): first name, team name, tile values */
@@ -128,7 +128,7 @@ interface Fonts {
 
 let fontsP: Promise<Fonts> | null = null;
 
-function loadFonts(): Promise<Fonts> {
+export function loadFonts(): Promise<Fonts> {
     fontsP ??= (async () => {
         const inter = getComputedStyle(document.body).getPropertyValue('--font-inter').trim();
         const fonts: Fonts = {
@@ -157,17 +157,17 @@ function loadFonts(): Promise<Fonts> {
 
 // ---- helpers ------------------------------------------------------------------------
 
-type Ctx = CanvasRenderingContext2D;
-const rad = (deg: number) => (deg * Math.PI) / 180;
+export type Ctx = CanvasRenderingContext2D;
+export const rad = (deg: number) => (deg * Math.PI) / 180;
 
-function track(ctx: Ctx, px: number) {
+export function track(ctx: Ctx, px: number) {
     if ('letterSpacing' in ctx) (ctx as Ctx & { letterSpacing: string }).letterSpacing = `${px}px`;
 }
 
-const tw = (ctx: Ctx, s: string) => ctx.measureText(s).width;
+export const tw = (ctx: Ctx, s: string) => ctx.measureText(s).width;
 
 /** Set font, shrinking from `size` until `text` fits `maxW`. Returns the size used. */
-function fit(ctx: Ctx, text: string, weight: number, family: string, size: number, maxW: number, trackEm = 0, min = size * 0.4) {
+export function fit(ctx: Ctx, text: string, weight: number, family: string, size: number, maxW: number, trackEm = 0, min = size * 0.4) {
     let s = size;
     for (;;) {
         ctx.font = `${weight} ${s}px ${family}`;
@@ -183,16 +183,16 @@ function rgb(hex: string): [number, number, number] {
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-const rgba = (hex: string, a: number) => `rgba(${rgb(hex).join(', ')}, ${a})`;
+export const rgba = (hex: string, a: number) => `rgba(${rgb(hex).join(', ')}, ${a})`;
 
-function mix(a: string, b: string, t: number) {
+export function mix(a: string, b: string, t: number) {
     const x = rgb(a);
     const y = rgb(b);
     return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
 /** Parallelogram: top edge shifted right by `slant`. Optional rounded corners. */
-function para(ctx: Ctx, x: number, y: number, w: number, h: number, slant: number, r = 0) {
+export function para(ctx: Ctx, x: number, y: number, w: number, h: number, slant: number, r = 0) {
     const p: [number, number][] = [
         [x + slant, y],
         [x + w + slant, y],
@@ -347,18 +347,18 @@ async function draw(d: CardData, ratio: CardRatio): Promise<Blob> {
     if (img) player(ctx, img, L, sold);
 
     // 4. header, name column, sold-to block, stats, footer
-    header(ctx, W, L, S, f, d);
+    header(ctx, W, L.k, L.headerY, S, f, ['IPL 2027 AUCTION', d.lot ? `LOT ${String(d.lot).padStart(3, '0')}` : null].filter(Boolean).join('   ·   '));
     nameColumn(ctx, d, L, S, f, sold, Boolean(img));
     soldBlock(ctx, L, S, f, sold, team);
     stats(ctx, d, L, S, f, sold);
-    footer(ctx, W, L, S, f, logo);
+    footer(ctx, W, L.k, L.footY, S, f, logo);
 
     return new Promise((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create the image'))), 'image/png')
     );
 }
 
-function dots(ctx: Ctx, W: number, H: number, k: number) {
+export function dots(ctx: Ctx, W: number, H: number, k: number) {
     const step = 16 * k;
     for (const [cx, cy] of [
         [0, H],
@@ -421,13 +421,10 @@ function player(ctx: Ctx, img: HTMLImageElement, L: Layout, sold: boolean) {
 }
 
 /** "──  IPL 2027 AUCTION  ·  LOT 001  ──" centred, slightly italic. */
-function header(ctx: Ctx, W: number, L: Layout, S: Style, f: Fonts, d: CardData) {
-    const k = L.k;
-    const text = ['IPL 2027 AUCTION', d.lot ? `LOT ${String(d.lot).padStart(3, '0')}` : null].filter(Boolean).join('   ·   ');
+export function header(ctx: Ctx, W: number, k: number, y: number, S: Style, f: Fonts, text: string) {
     ctx.save();
     const size = fit(ctx, text, 600, f.label, 30 * k, W * 0.62, 0.22);
     const w = tw(ctx, text) - size * 0.22;
-    const y = L.headerY;
     ctx.translate(W / 2, y);
     ctx.transform(1, 0, Math.tan(rad(-10)), 1, 0, 0);
     ctx.textAlign = 'center';
@@ -608,9 +605,8 @@ function soldBlock(ctx: Ctx, L: Layout, S: Style, f: Fonts, sold: boolean, team:
 }
 
 function stats(ctx: Ctx, d: CardData, L: Layout, S: Style, f: Fonts, sold: boolean) {
-    const k = L.k;
     const premium = sold && d.base && d.price ? d.price / d.base : 0;
-    const cells: { k: string; v: string; hot?: boolean }[] = [
+    const cells: Tile[] = [
         { k: 'ROLE', v: d.role ? ROLE[d.role].toUpperCase() : '—' },
         { k: 'BASE PRICE', v: d.base ? formatLakhs(d.base).toUpperCase() : '—' },
         sold
@@ -618,7 +614,18 @@ function stats(ctx: Ctx, d: CardData, L: Layout, S: Style, f: Fonts, sold: boole
             : { k: 'STATUS', v: 'BACK TO POOL', hot: true },
         { k: 'FROM', v: (d.country || (d.os ? 'Overseas' : 'India')).toUpperCase() },
     ];
-    const { x, y, w, cols, rowH, gap } = L.stats;
+    tiles(ctx, cells, L.stats, L.k, S, f);
+}
+
+export interface Tile {
+    k: string;
+    v: string;
+    hot?: boolean;
+}
+
+/** Row(s) of slanted stat tiles with an accent edge; `hot` = filled with the team accent. */
+export function tiles(ctx: Ctx, cells: Tile[], box: { x: number; y: number; w: number; cols: number; rowH: number; gap: number }, k: number, S: Style, f: Fonts) {
+    const { x, y, w, cols, rowH, gap } = box;
     const cw = (w - gap * (cols - 1)) / cols;
     const slant = rowH * 0.12;
     cells.forEach((c, i) => {
@@ -660,9 +667,7 @@ function stats(ctx: Ctx, d: CardData, L: Layout, S: Style, f: Fonts, sold: boole
 }
 
 /** Centred "── [logo] CRICMAWA ──". */
-function footer(ctx: Ctx, W: number, L: Layout, S: Style, f: Fonts, logo: HTMLImageElement | null) {
-    const k = L.k;
-    const y = L.footY;
+export function footer(ctx: Ctx, W: number, k: number, y: number, S: Style, f: Fonts, logo: HTMLImageElement | null) {
     const size = 34 * k;
     ctx.font = `600 ${size}px ${f.label}`;
     track(ctx, size * 0.2);
