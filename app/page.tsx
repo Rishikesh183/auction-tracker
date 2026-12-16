@@ -11,6 +11,7 @@ import { countdown, useNow } from '@/components/retention';
 import { cn } from '@/lib/utils';
 import { FollowButton, SocialIcon } from '@/components/FollowUs';
 import { SOCIAL_LINKS } from '@/lib/socialLinks';
+import AuctionStatsSection from '@/components/AuctionStatsSection';
 
 function Clock({ target, now, className }: { target: Date; now: number | null; className?: string }) {
     if (!now) return <span className={cn('opacity-0', className)}>00:00:00</span>;
@@ -138,6 +139,9 @@ export default function Home() {
                         </Link>
                     ))}
                 </div>
+
+                {/* Final auction numbers (static snapshot) */}
+                <AuctionStatsSection />
 
                 <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5">
                     {/* Retention */}

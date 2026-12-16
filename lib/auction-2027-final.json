@@ -1,0 +1,1550 @@
+{
+ "takenAt": "2026-12-16T13:28:56.318Z",
+ "results": {
+  "devon-conway": {
+   "name": "Devon Conway",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 200,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797401193685
+  },
+  "mayank-agarwal": {
+   "name": "Mayank Agarwal",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 40 · Additional",
+   "at": 1797401245226
+  },
+  "shimron-hetmyer": {
+   "name": "Shimron Hetmyer",
+   "status": "sold",
+   "team": "SRH",
+   "price": 200,
+   "base": 200,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 1 · Batters 1",
+   "at": 1797401310930
+  },
+  "sineth-jayawardena": {
+   "name": "Sineth Jayawardena",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 1 · Batters 1",
+   "at": 1797401367066
+  },
+  "karun-nair": {
+   "name": "Karun Nair",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 1 · Batters 1",
+   "at": 1797401421866
+  },
+  "deepak-hooda": {
+   "name": "Deepak Hooda",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "AR",
+   "os": false,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797401555234
+  },
+  "shamar-springer": {
+   "name": "Shamar Springer",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797401605890
+  },
+  "nathan-smith": {
+   "name": "Nathan Smith",
+   "status": "sold",
+   "team": "CSK",
+   "price": 200,
+   "base": 100,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797401746346
+  },
+  "ben-stokes": {
+   "name": "Ben Stokes",
+   "status": "sold",
+   "team": "KKR",
+   "price": 1400,
+   "base": 200,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797402106393
+  },
+  "duan-jansen": {
+   "name": "Duan Jansen",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 100,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797402182225
+  },
+  "rahmanullah-gurbaz": {
+   "name": "Rahmanullah Gurbaz",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 200,
+   "role": "WK",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797402275161
+  },
+  "connor-esterhuizen": {
+   "name": "Connor Esterhuizen",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "WK",
+   "os": true,
+   "set": "Set 3 · Wicketkeepers 1",
+   "at": 1797402338368
+  },
+  "shai-hope": {
+   "name": "Shai Hope",
+   "status": "sold",
+   "team": "SRH",
+   "price": 380,
+   "base": 200,
+   "role": "WK",
+   "os": true,
+   "set": "Set 3 · Wicketkeepers 1",
+   "at": 1797402484873
+  },
+  "avesh-khan": {
+   "name": "Avesh Khan",
+   "status": "sold",
+   "team": "CSK",
+   "price": 320,
+   "base": 200,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797403320244
+  },
+  "matheesha-pathirana": {
+   "name": "Matheesha Pathirana",
+   "status": "sold",
+   "team": "MI",
+   "price": 2800,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797404600260
+  },
+  "jaydev-unadkat": {
+   "name": "Jaydev Unadkat",
+   "status": "sold",
+   "team": "DC",
+   "price": 100,
+   "base": 100,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797404674035
+  },
+  "akash-deep": {
+   "name": "Akash Deep",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 320,
+   "base": 100,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797405067109
+  },
+  "anrich-nortje": {
+   "name": "Anrich Nortje",
+   "status": "sold",
+   "team": "GT",
+   "price": 320,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797405212164
+  },
+  "trent-boult": {
+   "name": "Trent Boult",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 520,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797405586572
+  },
+  "deepak-chahar": {
+   "name": "Deepak Chahar",
+   "status": "sold",
+   "team": "LSG",
+   "price": 400,
+   "base": 200,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797405748404
+  },
+  "tushar-deshpande": {
+   "name": "Tushar Deshpande",
+   "status": "sold",
+   "team": "CSK",
+   "price": 320,
+   "base": 100,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 4 · Fast bowlers 1",
+   "at": 1797405902636
+  },
+  "maheesh-theekshana": {
+   "name": "Maheesh Theekshana",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 100,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 5 · Spinners 1",
+   "at": 1797406009852
+  },
+  "arab-gul": {
+   "name": "Arab Gul",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 5 · Spinners 1",
+   "at": 1797406058705
+  },
+  "mujeeb-ur-rahman": {
+   "name": "Mujeeb Ur Rahman",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 5 · Spinners 1",
+   "at": 1797406100387
+  },
+  "allah-mohammad-ghazanfar": {
+   "name": "Allah Mohammad Ghazanfar",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 150,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 5 · Spinners 1",
+   "at": 1797406152946
+  },
+  "nitish-rana": {
+   "name": "Nitish Rana",
+   "status": "sold",
+   "team": "CSK",
+   "price": 50,
+   "base": 50,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797407640473
+  },
+  "yash-dhull": {
+   "name": "Yash Dhull",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797407745804
+  },
+  "uday-saharan": {
+   "name": "Uday Saharan",
+   "status": "sold",
+   "team": "LSG",
+   "price": 640,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797408141673
+  },
+  "shahrukh-khan": {
+   "name": "Shahrukh Khan",
+   "status": "sold",
+   "team": "RCB",
+   "price": 160,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797408334832
+  },
+  "mahipal-lomror": {
+   "name": "Mahipal Lomror",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 40,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797408368536
+  },
+  "himmat-singh": {
+   "name": "Himmat Singh",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797408426472
+  },
+  "m-hemanth-reddy": {
+   "name": "M Hemanth Reddy",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797408512624
+  },
+  "nehal-wadhera": {
+   "name": "Nehal Wadhera",
+   "status": "sold",
+   "team": "KKR",
+   "price": 600,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797408679968
+  },
+  "prashant-veer": {
+   "name": "Prashant Veer",
+   "status": "sold",
+   "team": "CSK",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797408746361
+  },
+  "vikalp-tiwari": {
+   "name": "Vikalp Tiwari",
+   "status": "sold",
+   "team": "RR",
+   "price": 260,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797409015505
+  },
+  "sukhdeep-singh-bajwa": {
+   "name": "Sukhdeep Singh Bajwa",
+   "status": "sold",
+   "team": "DC",
+   "price": 100,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797409161667
+  },
+  "manvanth-kumar": {
+   "name": "Manvanth Kumar",
+   "status": "sold",
+   "team": "RCB",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797409214337
+  },
+  "ravi-singh": {
+   "name": "Ravi Singh",
+   "status": "sold",
+   "team": "SRH",
+   "price": 320,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797412745707
+  },
+  "mohammed-azharuddeen": {
+   "name": "Mohammed Azharuddeen",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797412787985
+  },
+  "tejasvi-dahiya": {
+   "name": "Tejasvi Dahiya",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 80,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797413021540
+  },
+  "siddharth-joon": {
+   "name": "Siddharth Joon",
+   "status": "sold",
+   "team": "LSG",
+   "price": 1975,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797413812030
+  },
+  "bipin-saurabh": {
+   "name": "Bipin Saurabh",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797413864719
+  },
+  "abishek-porel": {
+   "name": "Abishek Porel",
+   "status": "sold",
+   "team": "SRH",
+   "price": 300,
+   "base": 40,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797414139691
+  },
+  "yash-dalal": {
+   "name": "Yash Dalal",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797414219371
+  },
+  "abhilash-shetty": {
+   "name": "Abhilash Shetty",
+   "status": "sold",
+   "team": "SRH",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414328308
+  },
+  "pratyush-kumar": {
+   "name": "Pratyush Kumar",
+   "status": "sold",
+   "team": "RCB",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414390611
+  },
+  "money-grewal": {
+   "name": "Money Grewal",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414431821
+  },
+  "onkar-tarmale": {
+   "name": "Onkar Tarmale",
+   "status": "sold",
+   "team": "KKR",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414545962
+  },
+  "naman-tiwari": {
+   "name": "Naman Tiwari",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414646118
+  },
+  "raj-limbani": {
+   "name": "Raj Limbani",
+   "status": "sold",
+   "team": "LSG",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797414689867
+  },
+  "bailapudi-yeswanth": {
+   "name": "Bailapudi Yeswanth",
+   "status": "sold",
+   "team": "SRH",
+   "price": 1525,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415423650
+  },
+  "satvik-deswal": {
+   "name": "Satvik Deswal",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415474130
+  },
+  "kartik-chadha": {
+   "name": "Kartik Chadha",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 65,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415583530
+  },
+  "mayank-markande": {
+   "name": "Mayank Markande",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415625235
+  },
+  "shivam-shukla": {
+   "name": "Shivam Shukla",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415664910
+  },
+  "badal-rawat": {
+   "name": "Badal Rawat",
+   "status": "sold",
+   "team": "RCB",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415729370
+  },
+  "kumar-kartikeya": {
+   "name": "Kumar Kartikeya",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797415777120
+  },
+  "gurdeep-singh-sodhi": {
+   "name": "Gurdeep Singh Sodhi",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 10 · Uncapped Spinners 1",
+   "at": 1797416540671
+  },
+  "keemo-paul": {
+   "name": "Keemo Paul",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 150,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797416614736
+  },
+  "wiaan-mulder": {
+   "name": "Wiaan Mulder",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 200,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797416671251
+  },
+  "tom-curran": {
+   "name": "Tom Curran",
+   "status": "sold",
+   "team": "RCB",
+   "price": 200,
+   "base": 200,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797416793316
+  },
+  "dan-lawrence": {
+   "name": "Dan Lawrence",
+   "status": "sold",
+   "team": "KKR",
+   "price": 900,
+   "base": 200,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797417191492
+  },
+  "sonny-baker": {
+   "name": "Sonny Baker",
+   "status": "sold",
+   "team": "DC",
+   "price": 2400,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417550750
+  },
+  "umran-malik": {
+   "name": "Umran Malik",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417595964
+  },
+  "kuldeep-sen": {
+   "name": "Kuldeep Sen",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417628140
+  },
+  "mahli-beardman": {
+   "name": "Mahli Beardman",
+   "status": "sold",
+   "team": "DC",
+   "price": 440,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417777544
+  },
+  "shivam-mavi": {
+   "name": "Shivam Mavi",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417814139
+  },
+  "spencer-johnson": {
+   "name": "Spencer Johnson",
+   "status": "sold",
+   "team": "LSG",
+   "price": 200,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797417921584
+  },
+  "ashwin-hebbar": {
+   "name": "Ashwin Hebbar",
+   "status": "sold",
+   "team": "DC",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 13 · Uncapped Batters 2",
+   "at": 1797420390859
+  },
+  "md-kounain-quraishi": {
+   "name": "Md Kounain Quraishi",
+   "status": "sold",
+   "team": "GT",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 14 · Uncapped All-rounders 2",
+   "at": 1797420471244
+  },
+  "samant-jakhar": {
+   "name": "Samant Jakhar",
+   "status": "sold",
+   "team": "CSK",
+   "price": 520,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 14 · Uncapped All-rounders 2",
+   "at": 1797420709597
+  },
+  "yudhvir-singh": {
+   "name": "Yudhvir Singh",
+   "status": "sold",
+   "team": "KKR",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 14 · Uncapped All-rounders 2",
+   "at": 1797420765677
+  },
+  "harvik-desai": {
+   "name": "Harvik Desai",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 15 · Uncapped Wicketkeepers 2",
+   "at": 1797420803293
+  },
+  "harsh-raj": {
+   "name": "Harsh Raj",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 16 · Uncapped Fast bowlers 2",
+   "at": 1797420834770
+  },
+  "safvan-patel": {
+   "name": "Safvan Patel",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 16 · Uncapped Fast bowlers 2",
+   "at": 1797420874697
+  },
+  "jhathavedh-subramanyan": {
+   "name": "Jhathavedh Subramanyan",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 17 · Uncapped Spinners 2",
+   "at": 1797420946626
+  },
+  "mohit-rathee": {
+   "name": "Mohit Rathee",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 17 · Uncapped Spinners 2",
+   "at": 1797420984306
+  },
+  "rahul-bhutra": {
+   "name": "Rahul Bhutra",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 17 · Uncapped Spinners 2",
+   "at": 1797421015138
+  },
+  "nqobani-mokoena": {
+   "name": "Nqobani Mokoena",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "AR",
+   "os": true,
+   "set": "Set 18 · All-rounders 3",
+   "at": 1797421053266
+  },
+  "ottneil-baartman": {
+   "name": "Ottneil Baartman",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 100,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 19 · Fast bowlers 3",
+   "at": 1797421124938
+  },
+  "will-o-rourke": {
+   "name": "Will O'Rourke",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 19 · Fast bowlers 3",
+   "at": 1797421156433
+  },
+  "paul-walter": {
+   "name": "Paul Walter",
+   "status": "sold",
+   "team": "DC",
+   "price": 520,
+   "base": 50,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 20 · Uncapped Batters 3",
+   "at": 1797421435690
+  },
+  "rahul-kumar": {
+   "name": "Rahul Kumar",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 20 · Uncapped Batters 3",
+   "at": 1797421496161
+  },
+  "billy-stanlake": {
+   "name": "Billy Stanlake",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 125,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 26 · Fast bowlers 4",
+   "at": 1797421557905
+  },
+  "aryaman-singh": {
+   "name": "Aryaman Singh",
+   "status": "sold",
+   "team": "DC",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 28 · Uncapped All-rounders 4",
+   "at": 1797421689018
+  },
+  "daksh-kamra": {
+   "name": "Daksh Kamra",
+   "status": "sold",
+   "team": "CSK",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 32 · Uncapped All-rounders 5",
+   "at": 1797421801457
+  },
+  "sairaj-patil": {
+   "name": "Sairaj Patil",
+   "status": "sold",
+   "team": "KKR",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 32 · Uncapped All-rounders 5",
+   "at": 1797421864433
+  },
+  "divyansh-joshi": {
+   "name": "Divyansh Joshi",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 37 · Uncapped All-rounders 7",
+   "at": 1797421937513
+  },
+  "nahid-rana": {
+   "name": "Nahid Rana",
+   "status": "sold",
+   "team": "RR",
+   "price": 1500,
+   "base": 200,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797422389828
+  },
+  "jordan-hermann": {
+   "name": "Jordan Hermann",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797422507689
+  },
+  "pavan-rathnayake": {
+   "name": "Pavan Rathnayake",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797422544002
+  },
+  "towhid-hridoy": {
+   "name": "Towhid Hridoy",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": true,
+   "set": "Added player",
+   "at": 1797422802639
+  },
+  "dian-forrester": {
+   "name": "Dian Forrester",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797424881892
+  },
+  "rachin-ravindra": {
+   "name": "Rachin Ravindra",
+   "status": "sold",
+   "team": "SRH",
+   "price": 200,
+   "base": 200,
+   "role": "AR",
+   "os": true,
+   "set": "Set 2 · All-rounders 1",
+   "at": 1797424929196
+  },
+  "rahul-tripathi": {
+   "name": "Rahul Tripathi",
+   "status": "sold",
+   "team": "KKR",
+   "price": 75,
+   "base": 75,
+   "role": "WK",
+   "os": false,
+   "set": "Set 3 · Wicketkeepers 1",
+   "at": 1797424969275
+  },
+  "pukhraj-mann": {
+   "name": "Pukhraj Mann",
+   "status": "sold",
+   "team": "RR",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797425017244
+  },
+  "sahil-parakh": {
+   "name": "Sahil Parakh",
+   "status": "sold",
+   "team": "DC",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 6 · Uncapped Batters 1",
+   "at": 1797425051988
+  },
+  "khilan-patel": {
+   "name": "Khilan Patel",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797425094420
+  },
+  "krish-bhagat": {
+   "name": "Krish Bhagat",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 7 · Uncapped All-rounders 1",
+   "at": 1797425114871
+  },
+  "sdnv-prasad": {
+   "name": "SDNV Prasad",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 8 · Uncapped Wicketkeepers 1",
+   "at": 1797425159572
+  },
+  "satyanarayana-raju": {
+   "name": "Satyanarayana Raju",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 9 · Uncapped Fast bowlers 1",
+   "at": 1797425198684
+  },
+  "james-coles": {
+   "name": "James Coles",
+   "status": "sold",
+   "team": "RR",
+   "price": 720,
+   "base": 75,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797425416176
+  },
+  "aaryavir-sehwag": {
+   "name": "Aaryavir Sehwag",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 13 · Uncapped Batters 2",
+   "at": 1797425500407
+  },
+  "kodimela-himateja": {
+   "name": "Kodimela Himateja",
+   "status": "sold",
+   "team": "RR",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 13 · Uncapped Batters 2",
+   "at": 1797425531131
+  },
+  "mangesh-yadav": {
+   "name": "Mangesh Yadav",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 14 · Uncapped All-rounders 2",
+   "at": 1797425579752
+  },
+  "vivek-shelar": {
+   "name": "Vivek Shelar",
+   "status": "sold",
+   "team": "DC",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 16 · Uncapped Fast bowlers 2",
+   "at": 1797425624450
+  },
+  "blessing-muzarabani": {
+   "name": "Blessing Muzarabani",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 19 · Fast bowlers 3",
+   "at": 1797425641759
+  },
+  "anmolpreet-singh": {
+   "name": "Anmolpreet Singh",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 20 · Uncapped Batters 3",
+   "at": 1797425661500
+  },
+  "arjun-rajput": {
+   "name": "Arjun Rajput",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 21 · Uncapped All-rounders 3",
+   "at": 1797425685216
+  },
+  "ayush-vartak": {
+   "name": "Ayush Vartak",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 21 · Uncapped All-rounders 3",
+   "at": 1797425707459
+  },
+  "karthik-yadav": {
+   "name": "Karthik yadav",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Added player",
+   "at": 1797425743854
+  },
+  "aditya-raval": {
+   "name": "Aditya Raval",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "WK",
+   "os": false,
+   "set": "Set 22 · Uncapped Wicketkeepers 3",
+   "at": 1797425757437
+  },
+  "navpreet-singh": {
+   "name": "Navpreet Singh",
+   "status": "sold",
+   "team": "MI",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": false,
+   "set": "Set 23 · Uncapped Fast bowlers 3",
+   "at": 1797425787150
+  },
+  "dushmantha-chameera": {
+   "name": "Dushmantha Chameera",
+   "status": "sold",
+   "team": "LSG",
+   "price": 100,
+   "base": 100,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 26 · Fast bowlers 4",
+   "at": 1797425820298
+  },
+  "kwena-maphaka": {
+   "name": "Kwena Maphaka",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 26 · Fast bowlers 4",
+   "at": 1797425851918
+  },
+  "aarya-desai": {
+   "name": "Aarya Desai",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 27 · Uncapped Batters 4",
+   "at": 1797425874339
+  },
+  "jj-basson": {
+   "name": "JJ Basson",
+   "status": "sold",
+   "team": "RR",
+   "price": 30,
+   "base": 30,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 29 · Uncapped Fast bowlers 4",
+   "at": 1797425924752
+  },
+  "anmol-sharma": {
+   "name": "Anmol Sharma",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 31 · Uncapped Batters 5",
+   "at": 1797425980529
+  },
+  "s-sooraj-varma": {
+   "name": "S Sooraj Varma",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "BAT",
+   "os": false,
+   "set": "Set 34 · Uncapped Batters 6",
+   "at": 1797426002122
+  },
+  "yash-rathod": {
+   "name": "Yash Rathod",
+   "status": "sold",
+   "team": "GT",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 38 · Uncapped All-rounders 8",
+   "at": 1797426052088
+  },
+  "rohan-rana": {
+   "name": "Rohan Rana",
+   "status": "sold",
+   "team": "LSG",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 39 · Uncapped All-rounders 9",
+   "at": 1797426087237
+  },
+  "shamim-hossain": {
+   "name": "Shamim Hossain",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BAT",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797426117397
+  },
+  "hasan-mahmud": {
+   "name": "Hasan Mahmud",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797426139655
+  },
+  "taskin-ahmed": {
+   "name": "Taskin Ahmed",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 40 · Additional",
+   "at": 1797426160294
+  },
+  "utkarsh-singh": {
+   "name": "Utkarsh Singh",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 40 · Additional",
+   "at": 1797426180837
+  },
+  "nikhil-chaudhary": {
+   "name": "Nikhil Chaudhary",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 100,
+   "base": 100,
+   "role": "AR",
+   "os": true,
+   "set": "Set 11 · All-rounders 2",
+   "at": 1797426755573
+  },
+  "shamar-joseph": {
+   "name": "Shamar Joseph",
+   "status": "sold",
+   "team": "KKR",
+   "price": 75,
+   "base": 75,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 12 · Fast bowlers 2",
+   "at": 1797426779792
+  },
+  "emanjot-singh-chahal": {
+   "name": "Emanjot Singh Chahal",
+   "status": "sold",
+   "team": "LSG",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 14 · Uncapped All-rounders 2",
+   "at": 1797426815920
+  },
+  "yash-kadam": {
+   "name": "Yash Kadam",
+   "status": "unsold",
+   "team": null,
+   "price": null,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 28 · Uncapped All-rounders 4",
+   "at": 1797426846745
+  },
+  "richard-gleeson": {
+   "name": "Richard Gleeson",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 150,
+   "base": 150,
+   "role": "BOWL",
+   "os": true,
+   "set": "Set 30 · Fast bowlers 5",
+   "at": 1797426878308
+  },
+  "aman-khan": {
+   "name": "Aman Khan",
+   "status": "sold",
+   "team": "PBKS",
+   "price": 30,
+   "base": 30,
+   "role": "AR",
+   "os": false,
+   "set": "Set 35 · Uncapped All-rounders 6",
+   "at": 1797426908250
+  }
+ },
+ "teams": {
+  "CSK": {
+   "n": 25,
+   "os": 6,
+   "purse": 1935
+  },
+  "DC": {
+   "n": 25,
+   "os": 7,
+   "purse": 270
+  },
+  "GT": {
+   "n": 25,
+   "os": 7,
+   "purse": 495
+  },
+  "KKR": {
+   "n": 25,
+   "os": 8,
+   "purse": 1025
+  },
+  "LSG": {
+   "n": 25,
+   "os": 6,
+   "purse": 1680
+  },
+  "MI": {
+   "n": 24,
+   "os": 7,
+   "purse": 15
+  },
+  "PBKS": {
+   "n": 25,
+   "os": 8,
+   "purse": 1295
+  },
+  "RCB": {
+   "n": 25,
+   "os": 8,
+   "purse": 965
+  },
+  "RR": {
+   "n": 25,
+   "os": 8,
+   "purse": 135
+  },
+  "SRH": {
+   "n": 25,
+   "os": 8,
+   "purse": 1060
+  }
+ },
+ "start": {
+  "CSK": {
+   "purse": 3405,
+   "n": 18,
+   "os": 5
+  },
+  "MI": {
+   "purse": 3025,
+   "n": 16,
+   "os": 6
+  },
+  "KKR": {
+   "purse": 4165,
+   "n": 17,
+   "os": 5
+  },
+  "SRH": {
+   "purse": 4015,
+   "n": 18,
+   "os": 5
+  },
+  "GT": {
+   "purse": 875,
+   "n": 22,
+   "os": 6
+  },
+  "RR": {
+   "purse": 2705,
+   "n": 19,
+   "os": 5
+  },
+  "PBKS": {
+   "purse": 2560,
+   "n": 18,
+   "os": 5
+  },
+  "LSG": {
+   "purse": 5085,
+   "n": 17,
+   "os": 4
+  },
+  "RCB": {
+   "purse": 1415,
+   "n": 20,
+   "os": 7
+  },
+  "DC": {
+   "purse": 3950,
+   "n": 16,
+   "os": 4
+  }
+ }
+}
