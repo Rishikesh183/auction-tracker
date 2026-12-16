@@ -29,16 +29,5 @@
     "Kusal Mendis",
     "David Wiese",
     "Michael Bracewell"
-  ],
-  "accelerated": {
-    "setNo": 41,
-    "code": "ACC",
-    "note": "Partial availability (PSL): only in the accelerated auction",
-    "players": [
-      { "name": "Bevon Jacobs", "from": "5 May" },
-      { "name": "Daryl Mitchell", "from": "7 May" },
-      { "name": "Pathum Nissanka", "from": "2 May" },
-      { "name": "Wanindu Hasaranga", "from": "4 May" }
-    ]
-  }
+  ]
 }
