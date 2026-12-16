@@ -1,0 +1,24 @@
+{
+  "source": "BCCI revised auction register, 15 Dec 2026: 18 late additions (Cricbuzz 141299; base prices from Hindustan Times full list, updated 16 Dec 07:05 IST)",
+  "set": { "setNo": 40, "code": "ADD" },
+  "players": [
+    { "name": "Devon Conway", "country": "New Zealand", "role": "BAT", "capped": "C", "base": 200, "age": 35, "bat": "LHB" },
+    { "name": "Rahmanullah Gurbaz", "country": "Afghanistan", "role": "WK", "capped": "C", "base": 200, "age": 25, "bat": "RHB" },
+    { "name": "Nahid Rana", "country": "Bangladesh", "role": "BOWL", "capped": "C", "base": 200, "age": 24, "bat": "RHB", "bowl": "RIGHT ARM Fast" },
+    { "name": "George Linde", "country": "South Africa", "role": "AR", "capped": "C", "base": 125, "age": 35, "bat": "LHB", "bowl": "LEFT ARM Slow Orthodox", "prev": "LSG" },
+    { "name": "Mayank Agarwal", "country": "India", "role": "BAT", "capped": "C", "base": 75, "age": 35, "bat": "RHB", "bowl": "RIGHT ARM Off Spin" },
+    { "name": "Taskin Ahmed", "country": "Bangladesh", "role": "BOWL", "capped": "C", "base": 75, "age": 31, "bat": "LHB", "bowl": "RIGHT ARM Fast" },
+    { "name": "Hasan Mahmud", "country": "Bangladesh", "role": "BOWL", "capped": "C", "base": 75, "age": 27, "bat": "RHB", "bowl": "RIGHT ARM Medium Fast" },
+    { "name": "Shamim Hossain", "country": "Bangladesh", "role": "BAT", "capped": "C", "base": 75, "age": 26, "bat": "LHB", "bowl": "RIGHT ARM Off Spin" },
+    { "name": "Pavan Rathnayake", "country": "Sri Lanka", "role": "BAT", "capped": "C", "base": 75, "bat": "RHB" },
+    { "name": "Jordan Hermann", "country": "South Africa", "role": "BAT", "capped": "U", "base": 75 },
+    { "name": "Tim Robinson", "country": "New Zealand", "role": "BAT", "capped": "C", "base": 75, "age": 24, "bat": "RHB" },
+    { "name": "Sam Harper", "country": "Australia", "role": "WK", "capped": "U", "base": 75, "age": 30, "bat": "RHB" },
+    { "name": "Navdeep Saini", "country": "India", "role": "BOWL", "capped": "C", "base": 50, "age": 34, "bat": "RHB", "bowl": "RIGHT ARM Fast", "prev": "KKR" },
+    { "name": "Joshua Brown", "country": "Australia", "role": "BAT", "capped": "U", "base": 40, "bat": "RHB" },
+    { "name": "Swastik Chikara", "country": "India", "role": "BAT", "capped": "U", "base": 30, "bat": "RHB" },
+    { "name": "Utkarsh Singh", "country": "India", "role": "AR", "capped": "U", "base": 30 },
+    { "name": "Abhinav Tejrana", "country": "India", "role": "BAT", "capped": "U", "base": 30, "bat": "LHB" },
+    { "name": "Ajay Kookana", "country": "India", "role": "AR", "capped": "U", "base": 30 }
+  ]
+}
