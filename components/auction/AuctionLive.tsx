@@ -16,6 +16,7 @@ import { useAuction } from '@/lib/useAuction';
 import { liveChatConfigured } from '@/lib/liveChat';
 import ChatPanel from './ChatPanel';
 import StreamEmbed from './StreamEmbed';
+import AuctionStatsSection from '@/components/AuctionStatsSection';
 import LiveChatPanel, { DOCK_PAD, LiveChatFab, type MobileDock } from './LiveChatPanel';
 import { CurrentPlayer, LiveDot, ResultsList, TeamPurses } from './parts';
 import { cn } from '@/lib/utils';
@@ -193,6 +194,8 @@ function Board() {
     const cardResult = cardPid ? results[cardPid] : undefined;
     useResultSounds(results, loaded, soundOn);
     const started = meta.state !== 'pre' || Boolean(current) || Object.keys(results).length > 0;
+    // after the hammer on the last player: the Live tab shows the final numbers, not the last lot
+    const ended = meta.state === 'ended';
     const statusLabel = !connected
         ? loaded
             ? 'Reconnecting…'
@@ -241,7 +244,7 @@ function Board() {
                                 Live
                             </span>
                         ) : (
-                            <span className="text-primary">Live</span>
+                            <span className="text-primary">{ended ? 'Results' : 'Live'}</span>
                         )}
                     </h1>
                 </div>
@@ -278,7 +281,7 @@ function Board() {
             {meta.msg && <div className="mt-4 break-words rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium [overflow-wrap:anywhere]">{meta.msg}</div>}
             {error && !loaded && <p className="mt-4 text-sm text-destructive">Could not connect: {error}</p>}
 
-            {started && <Stats results={results} />}
+            {started && !ended && <Stats results={results} />}
 
             {loaded && !started && (
                 <div className="mt-6 space-y-3 text-center">
@@ -319,8 +322,14 @@ function Board() {
                         <SquadsView results={results} teams={teams} current={current} team={squadTeam} onTeam={setSquadTeam} />
                     ) : (
                         <>
-                            {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
-                            <StreamEmbed url={meta.stream} />
+                            {ended ? (
+                                <AuctionStatsSection className="mt-0" link={false} />
+                            ) : (
+                                <>
+                                    {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
+                                    <StreamEmbed url={meta.stream} />
+                                </>
+                            )}
                             <div className="flex items-center justify-between pt-1">
                                 <h2 className="text-lg font-bold">Team purses</h2>
                                 <button
