@@ -14,7 +14,8 @@
     "deploy:rules": "npx -y firebase-tools@13 deploy --only database",
     "loadtest": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/load-test-rtdb.mjs",
     "fb": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/firebase-ops.mjs",
-    "photos:pull": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/photos-pull.mjs"
+    "photos:pull": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/photos-pull.mjs",
+    "photos:shrink": "node scripts/photo-shrink.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.1",
@@ -41,6 +42,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.0.8",
+    "sharp": "0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

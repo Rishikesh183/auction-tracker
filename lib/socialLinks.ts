@@ -4,6 +4,9 @@
 
 export const LINKTREE_URL = 'https://linktr.ee/cricmawa1';
 
+/** Our 300par cricket game. Not a social profile, so not in SOCIAL_LINKS (used for SEO sameAs). */
+export const GAME_LINK = { label: 'Play 300par', hint: 'Our cricket game', url: 'https://bleedorangism.vercel.app/300par' };
+
 export type SocialKey = 'instagram' | 'twitter' | 'youtube' | 'whatsapp-channel' | 'whatsapp-group';
 
 export interface SocialLink {

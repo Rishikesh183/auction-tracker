@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Gamepad2, X } from 'lucide-react';
 import { FaInstagram, FaUsers, FaWhatsapp, FaXTwitter, FaYoutube } from 'react-icons/fa6';
-import { LINKTREE_URL, SOCIAL_LINKS, type SocialKey } from '@/lib/socialLinks';
+import { GAME_LINK, LINKTREE_URL, SOCIAL_LINKS, type SocialKey } from '@/lib/socialLinks';
 import { cn } from '@/lib/utils';
 
 /** window.dispatchEvent(new Event(OPEN_FOLLOW)) opens the card from anywhere. */
@@ -99,6 +99,23 @@ function Card({ onClose }: { onClose: () => void }) {
                                 </a>
                             </li>
                         ))}
+                        <li>
+                            <a
+                                href={GAME_LINK.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2.5 text-left transition-colors hover:border-primary/70 hover:bg-primary/15"
+                            >
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                                    <Gamepad2 className="h-5 w-5" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-semibold text-foreground">{GAME_LINK.label}</span>
+                                    <span className="block truncate text-xs text-muted-foreground">{GAME_LINK.hint}</span>
+                                </span>
+                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-primary" />
+                            </a>
+                        </li>
                     </ul>
 
                     <a

@@ -5,6 +5,9 @@
 //   npm run photos:pull -- --dry-run    only show what would change
 //   npm run photos:pull -- --dest <dir> write somewhere else (testing); skips the manifest
 //
+// Downloads are shrunk with photo-shrink.mjs (768 px) before they are compared and written;
+// the full-size originals stay in the bucket.
+//
 // Safe to re-run: unchanged files are skipped. A file it would overwrite, or a photo of the
 // same player in another format (sanju-samson.png vs .webp: the manifest can only use one),
 // is moved to .photo-backup/<time>/<FOLDER>/ first, never deleted. The bucket is left as is.
@@ -15,6 +18,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { shrinkPhoto } from './photo-shrink.mjs';
 
 const BUCKET = 'player-photos';
 // Same as PHOTO_FOLDERS in lib/photoUploads.ts
@@ -70,7 +74,7 @@ for (const folder of FOLDERS) {
         const [, slug] = m;
         const { data: blob, error: dlErr } = await storage.download(`${folder}/${obj.name}`);
         if (dlErr) throw new Error(`download ${folder}/${obj.name}: ${dlErr.message}`);
-        const bytes = Buffer.from(await blob.arrayBuffer());
+        const bytes = await shrinkPhoto(Buffer.from(await blob.arrayBuffer()), path.extname(obj.name).toLowerCase());
 
         const target = path.join(dir, obj.name);
         const existing = fs.existsSync(dir) ? fs.readdirSync(dir) : [];

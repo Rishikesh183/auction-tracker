@@ -9,7 +9,6 @@ import MobileTabBar from "@/components/MobileTabBar";
 import { JsonLd } from "@/components/seo";
 import { KEYWORDS, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { SOCIAL_LINKS } from "@/lib/socialLinks";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -72,11 +71,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // suppressHydrationWarning: the pre-paint script may set data-theme on <html>
+    // Light theme hidden for now (no toggle, no lib/theme THEME_INIT_SCRIPT), so a saved
+    // "light" choice is ignored and everyone gets dark.
     <html lang="en-IN" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body
         className={`${inter.variable} ${barlow.variable} flex min-h-screen flex-col antialiased`}
       >

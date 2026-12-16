@@ -86,7 +86,13 @@ const PickRow = memo(function PickRow({ r, status, onPick }: { r: Row; status?: 
     );
 });
 
-export default function PlayerPicker({ state }: { state: LiveState }) {
+/** What "Next in list" would bring up, for a Next button elsewhere on the console. */
+export interface NextPick {
+    label: string;
+    go: () => void;
+}
+
+export default function PlayerPicker({ state, onNext }: { state: LiveState; onNext?: (next: NextPick | null) => void }) {
     const { results, current } = state;
     const [q, setQ] = useState('');
     const [status, setStatus] = useState<Status>('available');
@@ -204,6 +210,22 @@ export default function PlayerPicker({ state }: { state: LiveState }) {
     useEffect(() => {
         latest.current = { next, bring, busy };
     });
+
+    // Tell the console what "Next" is (by id: bring() is a new function every render)
+    const nextLabel = next ? `${next.sr != null ? `#${next.sr} ` : ''}${next.name} · ${formatLakhs(next.base)}` : null;
+    useEffect(() => {
+        onNext?.(
+            nextLabel && !busy
+                ? {
+                      label: nextLabel,
+                      go: () => {
+                          const L = latest.current;
+                          if (L.next && !L.busy) void L.bring(L.next);
+                      },
+                  }
+                : null
+        );
+    }, [nextLabel, busy, onNext]);
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;

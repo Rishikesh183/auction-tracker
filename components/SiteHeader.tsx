@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 import { RETENTION_LIVE_AT } from '@/lib/teams';
 import { SOCIAL_LINKS } from '@/lib/socialLinks';
 import WatchLiveButton from '@/components/WatchLiveButton';
-import ThemeToggle from '@/components/ThemeToggle';
 import { SocialIcon } from '@/components/FollowUs';
 
 const links: { href: string; label: string; match: (p: string) => boolean }[] = [
@@ -81,7 +80,7 @@ export default function SiteHeader() {
                             </a>
                         ))}
                     </div>
-                    <ThemeToggle />
+                    {/* Light theme hidden for now: <ThemeToggle /> (components/ThemeToggle.tsx) */}
                 </div>
             </div>
         </header>
