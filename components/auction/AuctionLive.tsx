@@ -15,6 +15,7 @@ import { firebaseConfigured } from '@/lib/firebase';
 import { useAuction } from '@/lib/useAuction';
 import { liveChatConfigured } from '@/lib/liveChat';
 import ChatPanel from './ChatPanel';
+import StreamEmbed from './StreamEmbed';
 import LiveChatPanel, { DOCK_PAD, LiveChatFab, type MobileDock } from './LiveChatPanel';
 import { CurrentPlayer, LiveDot, ResultsList, TeamPurses } from './parts';
 import { cn } from '@/lib/utils';
@@ -319,6 +320,7 @@ function Board() {
                     ) : (
                         <>
                             {(started || !loaded) && <CurrentPlayer c={current} trail={trail} />}
+                            <StreamEmbed url={meta.stream} />
                             <div className="flex items-center justify-between pt-1">
                                 <h2 className="text-lg font-bold">Team purses</h2>
                                 <button
