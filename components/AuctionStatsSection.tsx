@@ -40,7 +40,7 @@ function Tile({ label, value, sub, tone }: { label: string; value: string; sub?:
     );
 }
 
-export default function AuctionStatsSection() {
+export default function AuctionStatsSection({ className, link = true }: { className?: string; link?: boolean }) {
     const [card, setCard] = useState(false);
     const s = STATS;
     if (!s.sold) return null;
@@ -49,7 +49,7 @@ export default function AuctionStatsSection() {
     const roleMax = Math.max(...s.roles.map((r) => r.spent), 1);
 
     return (
-        <section aria-labelledby="auction-stats" className="mt-4 overflow-hidden rounded-2xl border border-primary/25 bg-linear-to-br from-primary/10 via-card to-card p-5 md:p-6">
+        <section aria-labelledby="auction-stats" className={cn('mt-4 overflow-hidden rounded-2xl border border-primary/25 bg-linear-to-br from-primary/10 via-card to-card p-5 md:p-6', className)}>
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
@@ -175,10 +175,12 @@ export default function AuctionStatsSection() {
                 </div>
             </div>
 
-            <Link href="/auction-2027#squads" className="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-                Every buy, squad and purse
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            {link && (
+                <Link href="/auction-2027#squads" className="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                    Every buy, squad and purse
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+            )}
 
             {card && <StatsCard onClose={() => setCard(false)} />}
         </section>
