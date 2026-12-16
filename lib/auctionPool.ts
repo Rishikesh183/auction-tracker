@@ -5,6 +5,8 @@ import type { Role } from './auction';
 // fix the source and rebuild. base is in LAKHS (reserve price).
 // Late additions (18 players, 15 Dec 2026) are set 40 "Additional", sr 283-300: edit
 // scripts/auction-pool-additions-2027.json and run `node scripts/add-pool-players.mjs`.
+// The same file removes the 4 withdrawn players and moves the 4 partial-availability ones to
+// set 41 "Accelerated only" (sr 301-304, officialSr keeps the BCCI serial).
 //
 // The JSON is ~50 KB: the admin console imports it directly; the public page loads it
 // only when a viewer opens the Players tab (loadAuctionPool).
@@ -35,6 +37,10 @@ export interface PoolPlayer {
     prev?: string;
     /** IPL caps */
     ipl?: number;
+    /** BCCI serial before the player was moved to the accelerated-only set */
+    officialSr?: number;
+    /** partial availability, e.g. "5 May" (accelerated-only players) */
+    availableFrom?: string;
 }
 
 export interface AuctionPool {
@@ -62,6 +68,7 @@ const SET_KIND: Record<string, string> = {
 /** "UAL3" -> "Uncapped All-rounders 3", "BA1" -> "Batters 1", "ADD" -> "Additional" */
 export function setName(code: string): string {
     if (code === 'ADD') return 'Additional';
+    if (code === 'ACC') return 'Accelerated only';
     const m = /^(U?)([A-Z]{2})(\d+)$/.exec(code);
     if (!m) return code;
     return `${m[1] ? 'Uncapped ' : ''}${SET_KIND[m[2]] ?? m[2]} ${m[3]}`;
