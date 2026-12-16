@@ -13,6 +13,7 @@ import { formatLakhs, type LiveResult } from '@/lib/auction';
 import { countdown, useNow } from '@/components/retention';
 import { firebaseConfigured } from '@/lib/firebase';
 import { useAuction } from '@/lib/useAuction';
+import { liveChatConfigured } from '@/lib/liveChat';
 import ChatPanel from './ChatPanel';
 import LiveChatPanel, { DOCK_PAD, LiveChatFab, type MobileDock } from './LiveChatPanel';
 import { CurrentPlayer, LiveDot, ResultsList, TeamPurses } from './parts';
@@ -181,8 +182,8 @@ function Board() {
     const [dock, setDock] = useState<MobileDock>('half');
 
     const { current, meta, teams, results } = state;
-    /** Admin “Embedded Chat widget” switch — on by default; false = Firebase ChatPanel */
-    const useWidget = meta.widget !== false;
+    /** Admin “Embedded Chat (backup)” switch: off by default = Firebase ChatPanel. Without a token we stay on Firebase. */
+    const useWidget = meta.widget === true && liveChatConfigured;
     const chatOpen = chatPref ?? (useWidget ? false : wide);
     const kb = useKeyboardInset(chatOpen && !wide);
     const [soundOn, setSoundOn] = useSoundPref();

@@ -75,8 +75,8 @@ export interface LiveMeta {
     chat?: boolean;
     /**
      * Public chat provider for /auction-2027.
-     * true / absent = Embedded Chat widget (LiveChatPanel) — default
-     * false = Firebase ChatPanel
+     * absent / false = Firebase ChatPanel (default)
+     * true = Embedded Chat widget (LiveChatPanel), the backup; ignored without NEXT_PUBLIC_EMBEDDED_CHAT_TOKEN
      */
     widget?: boolean;
     stream?: string | null;

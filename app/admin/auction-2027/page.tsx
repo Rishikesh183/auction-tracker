@@ -809,14 +809,14 @@ function ShowControls({ meta }: { meta: LiveMeta }) {
                 <label className="flex items-start gap-2 text-sm">
                     <input
                         type="checkbox"
-                        checked={meta.widget !== false}
+                        checked={meta.widget === true}
                         onChange={(e) => save({ widget: e.target.checked })}
                         className="mt-0.5 h-4 w-4"
                     />
                     <span>
-                        <span className="font-medium">Embedded Chat widget</span>
+                        <span className="font-medium">Use Embedded Chat (backup)</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">
-                            On by default = public page uses Embedded Chat. Off = Firebase chat. Admin console always stays on Firebase.
+                            Off (default) = our Firebase chat. Tick only if Firebase chat has trouble; needs NEXT_PUBLIC_EMBEDDED_CHAT_TOKEN. Admin console always stays on Firebase.
                         </span>
                     </span>
                 </label>
