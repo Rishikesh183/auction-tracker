@@ -116,6 +116,15 @@ function Console({ ctx }: { ctx: AdminCtx }) {
         if (pid) setTab('bid');
     }
 
+    // Hammer down (from ANY admin's device): open the share card + caption here too.
+    // Before, only the device that pressed Sold/Unsold got it.
+    const hammer = current && current.status !== 'bidding' ? `${current.pid}:${current.status}:${current.team ?? ''}:${current.bid}` : null;
+    const [seenHammer, setSeenHammer] = useState(hammer);
+    if (seenHammer !== hammer) {
+        setSeenHammer(hammer);
+        if (hammer && current) setCardPid(current.pid);
+    }
+
     // Keep chat at the newest CHAT_WINDOW messages while this console is open
     useEffect(() => {
         if (fbState !== 'ready') return;
